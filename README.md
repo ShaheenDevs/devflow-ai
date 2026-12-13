@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, and a stateless MCP Streamable HTTP baseline are committed. The server exposes only a public read-only status tool. GitHub OAuth, repository tools, executed tests, production hosting, and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, and a stateless MCP Streamable HTTP baseline are committed. The server exposes only a public read-only status tool. GitHub OAuth, repository tools, production hosting, and public submission remain pending. The current MCP HTTP test suite passes in GitHub Actions.
 
 ## A. Project Overview
 
@@ -26,14 +26,14 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | Owner Master Prompt and standards | ☒ Committed |
 | Focused Flutter/Node source audit | ☒ Committed |
 | Nine workflow skills | [~] Initial versions committed |
-| Stateless MCP HTTP transport and status tool | [~] Implemented; runtime tests pending |
+| Stateless MCP HTTP transport and status tool | [~] Implemented; HTTP suite passes in CI |
 | OAuth architecture | ☒ Documented; implementation pending |
 | MCP OAuth 2.1 and GitHub per-user authorization | ☐ Pending |
 | Encrypted per-user credential storage | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
 | CI syntax and HTTP tests | ☒ First run passed (Node 22; six tests) |
-| Host-header allowlist and HTTP timeouts | [~] Implemented; CI verification pending |
+| Host-header allowlist and HTTP timeouts | ☒ Implemented; CI verified |
 | Production HTTPS hosting | [!] Domain/provider selection required |
 | Public submission | ☐ Pending |
 
@@ -45,7 +45,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 |---|---|---|---|
 | Owner standards | ☒ | Master Prompt, Flutter Stacked/widget/helper, Node standards | Content reviewed |
 | Reference audit | ☒ | Stacked bootstrap/router/services/tests; backend routes/auth/models/migrations | Static source review |
-| MCP baseline | [~] | Stateless HTTP, status tool, health and error handling | Tests pending |
+| MCP baseline | [~] | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass in CI |
 | OAuth design | ☒ | MCP and GitHub flows, token isolation, storage, security tests | Design review |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | First workflow passed |
 
@@ -108,15 +108,15 @@ No production database is implemented. The OAuth plan proposes MySQL + Sequelize
 |---|---|---|---|---|
 | 2026-12-13 | Owner standards | Master Prompt and platform standards | Content reviewed | See commit history |
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
-| 2026-12-13 | MCP baseline | Stateless HTTP and status tool | Authored, not executed | See commit history |
+| 2026-12-13 | MCP baseline | Stateless HTTP and status tool | HTTP tests passing in CI | See commit history |
 | 2026-12-13 | OAuth design | Separate flows and security requirements | Design review | See commit history |
 | 2026-12-13 | CI and host security | Node 22 workflow and Host-header allowlist | Passed: 6 tests | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
-- [~] MCP transport/status tool implemented; tests pending
+- [~] MCP transport/status tool implemented; six HTTP tests pass in CI
 - [x] OAuth architecture documented
-- [~] CI workflow and Host-header allowlist committed; initial CI passed
+- [x] CI workflow and Host-header allowlist; six tests and syntax checks passed
 - [ ] Public HTTPS hostname and hosting selected
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
