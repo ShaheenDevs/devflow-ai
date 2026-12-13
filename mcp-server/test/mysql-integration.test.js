@@ -4,6 +4,10 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { Sequelize, QueryTypes } from "sequelize";
+import { randomBytes } from "node:crypto";
+import { defineModels } from "../src/db/models.js";
+import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, rotateGithubCredentials, decryptGithubCredential } from "../src/auth/persistence.js";
+import { createOpaqueValue, createPkceChallenge, encryptSecret } from "../src/auth/crypto.js";
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const env = process.env;
@@ -95,6 +99,88 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
         /Duplicate entry/.test(error.message),
     );
 
+
+    // Exercise real InnoDB compare-and-set behavior under concurrent OAuth use.
+    const models = defineModels(sequelize);
+    const encryptionKey = randomBytes(32).toString("base64");
+    const state = createOpaqueValue();
+    const stateVerifier = createOpaqueValue(48);
+    await createOAuthState({
+      models,
+      state,
+      flow: "github_login",
+      codeChallenge: createPkceChallenge(stateVerifier),
+      redirectUri: "https://devflow.example/callback",
+      encryptionKey,
+    });
+    const stateAttempts = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        consumeOAuthState({ models, sequelize, state, flow: "github_login", encryptionKey }),
+      ),
+    );
+    assert.equal(
+      stateAttempts.filter((result) => result.status === "fulfilled").length,
+      1,
+      "only one concurrent request may consume an OAuth state",
+    );
+
+    const codeVerifier = createOpaqueValue(48);
+    const authorization = await issueAuthorizationCode({
+      models,
+      userId,
+      clientId: "mysql-concurrency-client",
+      redirectUri: "https://client.example/callback",
+      resource: "https://devflow.example/mcp",
+      codeChallenge: createPkceChallenge(codeVerifier),
+      scopes: ["github:read"],
+    });
+    const codeAttempts = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        consumeAuthorizationCode({
+          models,
+          sequelize,
+          code: authorization.code,
+          clientId: "mysql-concurrency-client",
+          redirectUri: "https://client.example/callback",
+          resource: "https://devflow.example/mcp",
+          codeVerifier,
+        }),
+      ),
+    );
+    assert.equal(
+      codeAttempts.filter((result) => result.status === "fulfilled").length,
+      1,
+      "only one concurrent request may exchange an authorization code",
+    );
+
+    // Refresh-token rotation is a compare-and-set update. Concurrent refreshes
+    // using the same old ciphertext must have exactly one winner.
+    const connectionId = "22222222-2222-4222-8222-222222222222";
+    const oldRefreshCiphertext = encryptSecret("old-refresh-token", encryptionKey);
+    await models.GithubConnection.update(
+      { encryptedRefreshToken: oldRefreshCiphertext },
+      { where: { id: connectionId } },
+    );
+    const rotationAttempts = await Promise.allSettled(
+      Array.from({ length: 8 }, (_, index) =>
+        rotateGithubCredentials({
+          models,
+          sequelize,
+          userId,
+          previousEncryptedRefreshToken: oldRefreshCiphertext,
+          token: { accessToken: "access-" + index, refreshToken: "refresh-" + index },
+          encryptionKey,
+        }),
+      ),
+    );
+    assert.equal(
+      rotationAttempts.filter((result) => result.status === "fulfilled").length,
+      1,
+      "only one concurrent refresh may rotate a stored refresh token",
+    );
+    const rotatedConnection = await models.GithubConnection.findByPk(connectionId);
+    assert.notEqual(decryptGithubCredential(rotatedConnection.encryptedRefreshToken, encryptionKey), "old-refresh-token");
+
     await sequelize.query(
       "INSERT INTO browser_sessions (id, session_id_hash, user_id, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
       {
@@ -125,6 +211,7 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
       // The integration fixture intentionally creates multiple linked identities.
       // Remove fixture rows after the cascade assertions so the guarded rollback
       // can safely restore the historical one-connection-per-user constraint.
+      await sequelize.query("DELETE FROM oauth_states");
       await sequelize.query("DELETE FROM github_connections");
       await sequelize.query("DELETE FROM users");
     }
