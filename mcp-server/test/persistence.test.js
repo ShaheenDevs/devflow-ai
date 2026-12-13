@@ -30,6 +30,20 @@ test("first GitHub login state is hash-only, anonymous, expiring and single-use"
   await assert.rejects(consumeOAuthState({ models, state, flow: "github_login" }), /already used/);
 });
 
+test("PKCE verifier is encrypted at rest and returned only after one-time state consumption", async () => {
+  const key = randomBytes(32).toString("base64");
+  const models = { OAuthState: oneTimeModel() };
+  const state = createOpaqueValue();
+  const verifier = createOpaqueValue(48);
+  await createOAuthState({ models, state, codeChallenge: createPkceChallenge(verifier), codeVerifier: verifier,
+    redirectUri: "https://devflow.example/callback", encryptionKey: key });
+  const stored = models.OAuthState.rows.get(createHash("sha256").update(state).digest("hex"));
+  assert.notEqual(stored.codeVerifierEncrypted, verifier);
+  const consumed = await consumeOAuthState({ models, sequelize: sequelizeStub(), state, flow: "github_login", encryptionKey: key });
+  assert.equal(consumed.codeVerifier, verifier);
+  await assert.rejects(consumeOAuthState({ models, state, flow: "github_login", encryptionKey: key }), /already used/);
+});
+
 test("state cannot be consumed under another flow or after expiry", async () => {
   const models = { OAuthState: oneTimeModel() }; const state = createOpaqueValue(); const now = new Date("2026-12-13T00:00:00Z");
   await createOAuthState({ models, state, codeChallenge: "A".repeat(43), redirectUri: "https://devflow.example.com/cb", now });

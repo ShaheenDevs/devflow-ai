@@ -4,7 +4,6 @@ import express from "express";
 import {createServer} from "node:http";
 import {Op} from "sequelize";
 import {createGithubAuthRouter} from "../src/auth/github-router.js";
-
 function fixtures(){
  const states=new Map(),users=new Map(),connections=new Map();
  const models={
@@ -21,8 +20,8 @@ function fixtures(){
  };
  return{models,states,connections};
 }
-test("GitHub OAuth callback issues session once and rejects replay",async t=>{
- const {models,states,connections}=fixtures(),key=Buffer.alloc(32,9).toString("base64");
+test("GitHub callback exchanges PKCE once, creates account session and rejects replay",async t=>{
+ const{models,states,connections}=fixtures(),key=Buffer.alloc(32,9).toString("base64");
  const env={NODE_ENV:"test",GITHUB_APP_CLIENT_ID:"id",GITHUB_APP_CALLBACK_URL:"http://localhost/auth/github/callback",TOKEN_ENCRYPTION_KEY:key,SESSION_SIGNING_KEY:"s".repeat(64)};
  let exchanges=0;
  const githubClient={
@@ -34,20 +33,18 @@ test("GitHub OAuth callback issues session once and rejects replay",async t=>{
  const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));
  const origin="http://127.0.0.1:"+server.address().port;
  const start=await fetch(origin+"/auth/github",{redirect:"manual"});assert.equal(start.status,302);
- const authUrl=new URL(start.headers.get("location")),state=authUrl.searchParams.get("state");assert.ok(state);
- const stored=[...states.values()][0];assert.ok(stored.codeVerifierEncrypted);assert.notEqual(stored.codeVerifierEncrypted,stored.codeChallenge);
+ const auth=new URL(start.headers.get("location")),state=auth.searchParams.get("state");assert.ok(state);
+ const saved=[...states.values()][0];assert.ok(saved.codeVerifierEncrypted);assert.notEqual(saved.codeVerifierEncrypted,saved.codeChallenge);
  const callback=origin+"/auth/github/callback?state="+encodeURIComponent(state)+"&code=oauth-code";
- const response=await fetch(callback);assert.equal(response.status,200);assert.equal(exchanges,1);
+ const response=await fetch(callback);assert.equal(response.status,200);assert.equal(exchanges,1);assert.equal(connections.size,1);
  const cookies=response.headers.getSetCookie();assert.equal(cookies.length,2);assert.match(cookies[0],/^devflow_session=.*HttpOnly/);assert.match(cookies[1],/^devflow_csrf=/);
- assert.equal(connections.size,1);assert.equal((await fetch(callback)).status,400);assert.equal(exchanges,1);
+ assert.equal((await fetch(callback)).status,400);assert.equal(exchanges,1);
 });
-test("GitHub callback rejects missing, duplicated and invalid state",async t=>{
- const {models}=fixtures(),key=Buffer.alloc(32,4).toString("base64");
+test("GitHub callback rejects missing, duplicate and unknown state",async t=>{
+ const{models}=fixtures(),key=Buffer.alloc(32,4).toString("base64");
  const env={NODE_ENV:"test",GITHUB_APP_CLIENT_ID:"id",GITHUB_APP_CALLBACK_URL:"https://devflow.example/auth/github/callback",TOKEN_ENCRYPTION_KEY:key,SESSION_SIGNING_KEY:"s".repeat(64)};
  const app=express();app.use("/auth",createGithubAuthRouter({models,sequelize:{transaction:fn=>fn({})},githubClient:{createAuthorizationUrl:()=>"https://github.com"},env}));
  const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));
- const base="http://127.0.0.1:"+server.address().port+"/auth/github/callback";
- assert.equal((await fetch(base+"?code=x")).status,400);
- assert.equal((await fetch(base+"?state=a&state=b&code=x")).status,400);
- assert.equal((await fetch(base+"?state=not-issued&code=x")).status,400);
+ const url="http://127.0.0.1:"+server.address().port+"/auth/github/callback";
+ assert.equal((await fetch(url+"?code=x")).status,400);assert.equal((await fetch(url+"?state=a&state=b&code=x")).status,400);assert.equal((await fetch(url+"?state=unknown&code=x")).status,400);
 });

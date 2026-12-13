@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. HTTP callbacks and MCP OAuth endpoints remain pending; database-backed state/code consumption, account persistence, credential rotation and disconnect primitives are implemented and CI-verified (23/23 tests). Repository tools, production hosting and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. GitHub browser login/callback, encrypted PKCE verifier storage, signed browser sessions and CSRF binding are implemented; MCP OAuth endpoints remain pending. Database-backed state/code consumption, account persistence, credential rotation and disconnect primitives are implemented. Repository tools, production hosting and public submission remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -29,7 +29,7 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | GitHub App OAuth provider helpers and PKCE | ☒ Implemented; 15 provider/crypto tests pass in CI |
 | AES-256-GCM credential encryption primitives | ☒ Implemented; CI verified |
 | Initial MySQL/Sequelize OAuth models and migration | ☒ Model tests pass in CI; live MySQL migration pending |
-| MCP OAuth 2.1 authorization server | ☐ Pending |
+| GitHub browser OAuth login/callback and secure session | [~] Implemented; CI verification in progress; live DB/GitHub credentials pending |\n| MCP OAuth 2.1 authorization server | ☐ Pending |
 | Persistent state/code consumption, PKCE and token lifecycle primitives | ☒ 23-test CI suite passes; live DB integration pending |
 | GitHub account persistence, refresh rotation and disconnect primitives | ☒ Unit tests pass; live DB integration pending |
 | GitHub repository/file/PR tools | ☐ Pending |
@@ -48,7 +48,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline | ☒ | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | CI passed |
 | OAuth primitives | ☒ | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | 15 tests pass |
-| Database schema and OAuth persistence | [~] | Sequelize models/migration, one-time state/code, account persistence, rotation and disconnect | 23 CI tests pass; live DB migration pending |
+| Database schema and OAuth persistence | [~] | Sequelize models/migration, one-time state/code, account persistence, rotation and disconnect | CI tests pass; live DB migration pending |\n| GitHub browser OAuth | [~] | Login initiation, PKCE callback, account persistence, signed session and CSRF helper | Browser callback/replay and cookie tests in CI; live GitHub/MySQL pending |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
@@ -73,7 +73,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 |---|---|---|---|
 | GET | /health | None | Readiness summary; GitHub OAuth remains unavailable |
 | POST | /mcp | None in current status-only phase | Stateless MCP endpoint |
-| GET/DELETE | /mcp | None | HTTP 405; stateless endpoint |
+| GET/DELETE | /mcp | None | HTTP 405; stateless endpoint |\n| GET | /auth/github | None | Start GitHub App browser authorization (when DB and OAuth env are configured) |\n| GET | /auth/github/callback | OAuth state + PKCE | Verify GitHub callback, link numeric GitHub identity and issue browser session |
 | OAuth | TBD | Not implemented | Discovery and authorization endpoints pending |
 
 No private GitHub data or repository actions are available. mcp.json declares no authentication for the current status-only server.
@@ -90,7 +90,7 @@ MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible i
 - Current status tool does not connect to GitHub.
 
 ## I. Known Issues and Limitations
-- Database models/schema and persistence lifecycle primitives exist, but callback handlers are not wired into request handling.
+- GitHub browser callback is wired, but MCP OAuth handlers and server-side session revocation are not implemented.
 - MCP OAuth and GitHub per-user authorization are not production-ready.
 - Only a public read-only status tool is exposed.
 - Production HTTPS hostname/provider is not selected; mcp.json URL remains a placeholder.
