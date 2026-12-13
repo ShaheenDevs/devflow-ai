@@ -62,6 +62,14 @@ export function defineModels(sequelize) {
     revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" },
   }, { ...common, tableName: "oauth_access_tokens", updatedAt: false, indexes: [{ fields: ["user_id", "expires_at"] }] });
 
+  const BrowserSession = sequelize.define("BrowserSession", {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    sessionIdHash: { type: DataTypes.CHAR(64), allowNull: false, unique: true, field: "session_id_hash" },
+    userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
+    expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },
+    revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" },
+  }, { ...common, tableName: "browser_sessions", indexes: [{ fields: ["user_id", "expires_at"] }] });
+
   const AuditEvent = sequelize.define("SecurityAuditEvent", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     userId: { type: DataTypes.UUID, allowNull: true, field: "user_id" },
@@ -72,8 +80,10 @@ export function defineModels(sequelize) {
     metadata: { type: DataTypes.JSON, allowNull: true },
   }, { ...common, tableName: "security_audit_events", updatedAt: false, indexes: [{ fields: ["user_id", "created_at"] }, { fields: ["event_type", "created_at"] }] });
 
-  User.hasOne(GithubConnection, { foreignKey: "userId", onDelete: "CASCADE" });
+  User.hasMany(GithubConnection, { foreignKey: "userId", onDelete: "CASCADE" });
   GithubConnection.belongsTo(User, { foreignKey: "userId" });
+  User.hasMany(BrowserSession, { foreignKey: "userId", onDelete: "CASCADE" });
+  BrowserSession.belongsTo(User, { foreignKey: "userId" });
   User.hasMany(OAuthState, { foreignKey: "userId", onDelete: "CASCADE" });
   OAuthState.belongsTo(User, { foreignKey: "userId" });
   User.hasMany(AuthorizationCode, { foreignKey: "userId", onDelete: "CASCADE" });
@@ -83,5 +93,5 @@ export function defineModels(sequelize) {
   User.hasMany(AuditEvent, { foreignKey: "userId", onDelete: "SET NULL" });
   AuditEvent.belongsTo(User, { foreignKey: "userId" });
 
-  return { User, GithubConnection, OAuthState, AuthorizationCode, AccessToken, AuditEvent };
+  return { User, GithubConnection, BrowserSession, OAuthState, AuthorizationCode, AccessToken, AuditEvent };
 }
