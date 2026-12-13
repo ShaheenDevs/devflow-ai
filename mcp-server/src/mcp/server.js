@@ -1,31 +1,65 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-export function createMcpServer() {
+export function createMcpServer({models=null,authContext=null,oauthMetadataUrl="https://devflow.example/.well-known/oauth-protected-resource"}={}) {
   const server = new McpServer({
     name: "devflow-ai",
-    version: "0.2.0",
+    version: "0.3.0",
     websiteUrl: "https://github.com/ShaheenDevs/devflow-ai"
   });
-
-  // Public, read-only capability discovery only. GitHub tools remain disabled
-  // until per-user OAuth and token isolation have passed security review.
   server.registerTool(
     "devflow_status",
     {
       title: "DevFlow AI Status",
       description: "Return public service capabilities and readiness. Does not access GitHub accounts or repository data.",
       inputSchema: z.object({}),
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      _meta: { securitySchemes: [{ type: "noauth" }] }
     },
     async () => {
       const status = {
         service: "devflow-ai",
-        version: "0.2.0",
-        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubAccountAccess: false, githubOAuth: "not_implemented", repositoryTools: "not_available" },
-        notice: "GitHub operations are disabled until per-user OAuth, authorization, and encrypted token storage pass security review."
+        version: "0.3.0",
+        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: "not_available" },
+        notice: "Repository operations are not yet enabled. The authenticated profile tool verifies the connected DevFlow and GitHub identity only."
       };
       return { content: [{ type: "text", text: JSON.stringify(status, null, 2) }], structuredContent: status };
+    }
+  );
+  server.registerTool(
+    "devflow_profile",
+    {
+      title: "Connected GitHub Profile",
+      description: "Return the authenticated DevFlow user and linked GitHub account. Requires the github:read permission; never returns access tokens.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      _meta: {
+        "openai/profile": true,
+        securitySchemes: [{ type: "oauth2", scopes: ["github:read"] }]
+      }
+    },
+    async () => {
+      const challenge = 'Bearer resource_metadata="' + oauthMetadataUrl + '", error="invalid_token", error_description="Connect your GitHub account to use this tool"';
+      if (!authContext?.identity) {
+        return { isError: true, content: [{ type: "text", text: "Authentication is required to view the connected profile." }], _meta: { "mcp/www_authenticate": [challenge] } };
+      }
+      if (!authContext.identity.scopes?.includes("github:read")) {
+        const insufficient = 'Bearer resource_metadata="' + oauthMetadataUrl + '", error="insufficient_scope", error_description="The github:read permission is required"';
+        return { isError: true, content: [{ type: "text", text: "The github:read permission is required." }], _meta: { "mcp/www_authenticate": [insufficient] } };
+      }
+      try {
+        const user = await models.User.findByPk(authContext.identity.userId);
+        if (!user) return { isError: true, content: [{ type: "text", text: "The connected DevFlow identity is unavailable." }] };
+        const connection = await models.GithubConnection.findOne({ where: { userId: user.id, revokedAt: null } });
+        if (!connection) return { isError: true, content: [{ type: "text", text: "No active GitHub account is linked. Reconnect GitHub before continuing." }] };
+        const profile = {
+          devflowUserId: user.id,
+          github: { id: String(connection.githubUserId), login: user.githubLogin, avatarUrl: user.avatarUrl || null, connectedAt: connection.connectedAt }
+        };
+        return { content: [{ type: "text", text: JSON.stringify(profile, null, 2) }], structuredContent: profile };
+      } catch {
+        return { isError: true, content: [{ type: "text", text: "The connected profile could not be loaded." }] };
+      }
     }
   );
   return server;

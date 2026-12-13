@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { Op } from "sequelize";
 import { createOpaqueValue, createPkceChallenge } from "../src/auth/crypto.js";
-import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, connectGithubAccount, rotateGithubCredentials, revokeGithubConnection, decryptGithubCredential } from "../src/auth/persistence.js";
+import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, connectGithubAccount, rotateGithubCredentials, revokeGithubConnection, decryptGithubCredential, issueMcpAccessToken, validateMcpAccessToken, revokeMcpAccessToken } from "../src/auth/persistence.js";
 
 function sequelizeStub() { return { transaction: async (fn) => fn({ LOCK: { UPDATE: "UPDATE" } }) }; }
 function oneTimeModel() {
@@ -92,4 +92,19 @@ test("refresh rotation rejects replay and disconnect erases stored secrets", asy
   await assert.rejects(rotateGithubCredentials({ models, userId: "u", previousEncryptedRefreshToken: "old", token: { accessToken: "replay" }, encryptionKey: key }), /changed or were revoked/);
   assert.equal(await revokeGithubConnection({ models, userId: "u" }), true);
   assert.equal(row.encryptedAccessToken, null); assert.equal(row.encryptedRefreshToken, null);
+});
+
+test("MCP bearer tokens are opaque, audience-bound, expiring and revocable", async () => {
+  const rows=new Map();
+  const models={AccessToken:{
+    async create(v){rows.set(v.tokenHash,{...v})},
+    async findOne({where}){const row=rows.get(where.tokenHash);return row&&row.revokedAt===null&&row.audience===where.audience&&row.expiresAt>where.expiresAt[Op.gt]?row:null},
+    async update(v,{where}){const row=rows.get(where.tokenHash);if(!row||row.revokedAt!==null)return[0];Object.assign(row,v);return[1]}
+  }};
+  const issued=await issueMcpAccessToken({models,userId:"user-a",clientId:"client-a",audience:"https://devflow.example",scopes:["github:read"]});
+  assert.equal(issued.accessToken.length,43);
+  assert.deepEqual(await validateMcpAccessToken({models,token:issued.accessToken,audience:"https://devflow.example"}),{userId:"user-a",clientId:"client-a",audience:"https://devflow.example",scopes:["github:read"]});
+  assert.equal(await validateMcpAccessToken({models,token:issued.accessToken,audience:"https://other.example"}),null);
+  assert.equal(await revokeMcpAccessToken({models,token:issued.accessToken}),true);
+  assert.equal(await validateMcpAccessToken({models,token:issued.accessToken,audience:"https://devflow.example"}),null);
 });

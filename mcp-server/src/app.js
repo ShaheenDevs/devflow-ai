@@ -1,6 +1,7 @@
 import express from "express";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { createMcpServer } from "./mcp/server.js";
+import { validateMcpAccessToken } from "./auth/persistence.js";
 
 function allowedHostnames() {
   const configured = process.env.ALLOWED_HOSTS || "localhost,127.0.0.1,::1";
@@ -16,7 +17,7 @@ function requestHostname(hostHeader) {
   }
 }
 
-export function createApp({ githubAuthRouter = null, oauthServerRouter = null } = {}) {
+export function createApp({ githubAuthRouter = null, oauthServerRouter = null, models = null, resource = null } = {}) {
   const app = express();
   const hosts = allowedHostnames();
   app.disable("x-powered-by");
@@ -42,7 +43,16 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null } 
   });
 
   app.post("/mcp", async (req, res) => {
-    const mcpServer = createMcpServer();
+    let identity = null;
+    const authorization = req.get("authorization") || "";
+    if (authorization) {
+      const match = /^Bearer ([A-Za-z0-9_-]{40,})$/.exec(authorization);
+      if (match && models && resource) {
+        try { identity = await validateMcpAccessToken({ models, token: match[1], audience: resource }); } catch { identity = null; }
+      }
+    }
+    const metadataUrl = (process.env.PUBLIC_BASE_URL || "https://devflow.example") + "/.well-known/oauth-protected-resource";
+    const mcpServer = createMcpServer({ models, authContext: { identity }, oauthMetadataUrl: metadataUrl });
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     try {
       await mcpServer.connect(transport);
