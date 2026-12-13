@@ -1,6 +1,6 @@
 # OAuth Architecture and Implementation Plan
 
-Status: Design baseline plus GitHub provider and cryptography primitives. No OAuth endpoint is exposed yet.
+Status: GitHub browser OAuth and MCP OAuth 2.1 authorization-server flow are implemented. Live MySQL, real ChatGPT CIMD, production HTTPS and repository operations remain pending.
 
 ## 1. Two distinct authorization flows
 
@@ -11,8 +11,8 @@ ChatGPT/Codex is the OAuth client. DevFlow AI is the authorization server and MC
 - Authorization-server metadata at /.well-known/oauth-authorization-server.
 - Preserve the exact resource parameter through authorization and token exchange.
 - Bind access tokens to the canonical MCP resource URL as audience.
-- Validate token signature, issuer, audience, expiry/not-before, and scopes on every MCP request.
-- Prefer CIMD where supported; use DCR only when required by the supported client integration.
+- Validate opaque bearer token hash, exact audience, expiry, revocation and scopes on every authenticated MCP tool call. Token records are checked against MySQL; they are not JWTs.
+- ChatGPT CIMD is supported for the documented `https://chatgpt.com/oauth/client.json` and callback-specific metadata URLs; DCR is not implemented.
 - Return a WWW-Authenticate challenge with resource_metadata for unauthenticated protected requests.
 - Declare per-tool securitySchemes: public capabilities use noauth; GitHub tools use oauth2 with explicit scopes.
 - Advertise only OAuth capabilities that are implemented and tested.
@@ -57,9 +57,9 @@ Files: mcp-server/src/auth/crypto.js and mcp-server/src/github/oauth.js.
 - GitHub App authorization URL generation, authorization-code exchange with PKCE, refresh-token exchange, and minimal authenticated-user lookup.
 - Provider errors are normalized; tokens and provider response bodies are not logged.
 
-These are not a complete login flow. State persistence, replay prevention, callback routing, user/session binding, database persistence, and MCP OAuth remain unimplemented.
+GitHub browser login, encrypted PKCE state, session cookies and database persistence are implemented separately. MCP OAuth routes are implemented in `mcp-server/src/auth/oauth-server.js`.
 
-## 5. Required environment configuration
+## 5. MCP OAuth implementation details\n- RFC 9728 resource metadata and RFC 8414 authorization-server metadata are exposed at the root well-known paths.\n- Authorization endpoint validates ChatGPT CIMD metadata and exact registered redirect URI, requires an authenticated browser session, displays explicit consent, and echoes `state` plus issuer `iss` on success/denial responses.\n- Token endpoint consumes one-time authorization codes bound to client ID, redirect URI, resource and PKCE S256 verifier.\n- Access tokens are cryptographically random opaque values; only SHA-256 hashes are stored. Tokens are one-hour, audience-bound and revocable.\n- `devflow_profile` is an OAuth-protected read-only tool (`github:read`) and uses OpenAI profile metadata. `devflow_status` remains explicitly `noauth`.\n- Only `github:read` is currently supported. No refresh token is issued; reauthorization is required after expiry.\n- The bearer validator runs for every MCP POST carrying an access token; protected tool handlers enforce identity and scopes.\n\n## 6. Required environment configuration
 - PUBLIC_BASE_URL: canonical HTTPS MCP/authorization issuer base URL.
 - DATABASE_URL or DB_HOST/DB_NAME/DB_USERNAME/DB_PASSWORD.
 - TOKEN_ENCRYPTION_KEY: high-entropy base64-encoded 32-byte key from secret storage.
@@ -70,7 +70,7 @@ These are not a complete login flow. State persistence, replay prevention, callb
 
 Never ask the developer to paste production secrets into chat. Configure them in the hosting provider's secret manager.
 
-## 6. Security acceptance tests
+## 7. Security acceptance tests
 - Missing, malformed, expired, revoked, wrong-issuer, wrong-audience, and insufficient-scope MCP tokens are rejected.
 - PKCE mismatch, state mismatch/replay, authorization-code replay, redirect mismatch, and resource mismatch are rejected.
 - User A cannot read, refresh, disconnect, or use User B's GitHub connection.
@@ -79,8 +79,8 @@ Never ask the developer to paste production secrets into chat. Configure them in
 - Encryption/decryption, tamper detection, key rotation, deletion, refresh-token rotation, and log redaction are tested.
 - OAuth endpoints use HTTPS and secure browser-session/CSRF protections.
 
-## 7. Deployment dependency
+## 8. Deployment dependency
 The exact public HTTPS hostname is required before callback URLs, issuer metadata, resource audience, and production mcp.json can be finalized. Register the GitHub App callback only after the hostname is selected. Store credentials in deployment secrets, not in Git or chat.
 
-## 8. Current implementation boundary
-The MCP server still exposes only a public read-only status tool. It does not accept bearer tokens, connect to GitHub on behalf of users, store user records, or expose repository operations. mcp.json therefore correctly declares no authentication for this status-only phase. Switch to OAuth only after the complete authorization server, tool security schemes, token validation, and security tests are implemented.
+## 9. Current implementation boundary
+The server exposes a public read-only status tool and an authenticated read-only profile tool. OAuth discovery, consent, authorization-code exchange, opaque access-token validation and revocation are implemented. `mcp.json` still declares `auth: none` because no stable public HTTPS hostname has been selected; update its OAuth URLs and `client.mode: cimd` only after deployment. No GitHub repository tools are exposed. Live database and ChatGPT end-to-end validation remain release gates.
