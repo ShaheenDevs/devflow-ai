@@ -12,7 +12,7 @@ export function defineModels(sequelize) {
 
   const GithubConnection = sequelize.define("GithubConnection", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
-    userId: { type: DataTypes.UUID, allowNull: false, unique: true, field: "user_id" },
+    userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
     githubUserId: { type: DataTypes.BIGINT, allowNull: false, field: "github_user_id" },
     encryptedAccessToken: { type: DataTypes.TEXT, allowNull: true, field: "encrypted_access_token" },
     encryptedRefreshToken: { type: DataTypes.TEXT, allowNull: true, field: "encrypted_refresh_token" },
