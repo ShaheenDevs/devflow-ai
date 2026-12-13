@@ -1,6 +1,6 @@
 # OAuth Architecture and Implementation Plan
 
-Status: GitHub browser OAuth and MCP OAuth 2.1 authorization-server flow are implemented. Live MySQL, real ChatGPT CIMD, production HTTPS and repository operations remain pending.
+Status: GitHub browser OAuth and MCP OAuth 2.1 authorization-server flow are implemented. Live MySQL, real ChatGPT CIMD and production HTTPS remain pending. Per-user read-only repository operations are implemented.
 
 ## 1. Two distinct authorization flows
 
@@ -14,7 +14,7 @@ ChatGPT/Codex is the OAuth client. DevFlow AI is the authorization server and MC
 - Validate opaque bearer token hash, exact audience, expiry, revocation and scopes on every authenticated MCP tool call. Token records are checked against MySQL; they are not JWTs.
 - ChatGPT CIMD is supported for the documented `https://chatgpt.com/oauth/client.json` and callback-specific metadata URLs; DCR is not implemented.
 - Return a WWW-Authenticate challenge with resource_metadata for unauthenticated protected requests.
-- Declare per-tool securitySchemes: public capabilities use noauth; GitHub tools use oauth2 with explicit scopes.
+- Declare per-tool securitySchemes: public capabilities use noauth; GitHub tools use oauth2 with explicit `github:read` scope.
 - Advertise only OAuth capabilities that are implemented and tested.
 
 ### B. Developer → GitHub (per-user account authorization)
@@ -22,7 +22,7 @@ Each developer authorizes their own GitHub account separately.
 - Prefer a GitHub App user authorization flow with least-privilege repository permissions.
 - Use state, PKCE S256, exact callback allowlists, one-time authorization codes, and CSRF protection.
 - Bind GitHub user identity and token to the authenticated DevFlow user record.
-- Never accept user ID, GitHub login, repository owner, or token in tool arguments as proof of identity.
+- Never accept user ID, GitHub login, repository owner, or token in tool arguments as proof of identity. Repository owner/repo arguments identify a target only; GitHub authorization is evaluated using the authenticated user's token.
 - Resolve every tool invocation's GitHub credential from validated server-side MCP identity.
 - Support disconnect/revocation and token deletion.
 - Request expiring user access tokens; encrypt access and refresh tokens. GitHub rotates refresh tokens, so replace the old token atomically. Require reauthorization when refresh fails or expires.
@@ -68,7 +68,7 @@ GitHub browser login, encrypted PKCE state, session cookies and database persist
 - Only `github:read` is currently supported. No refresh token is issued; reauthorization is required after expiry.
 - The bearer validator runs for every MCP POST carrying an access token; protected tool handlers enforce identity and scopes.
 
-## 6. Required environment configuration
+## 6. Read-only repository tools\nThe MCP server registers `github_list_repositories`, `github_get_repository`, `github_get_file`, `github_list_directory`, `github_list_branches`, `github_list_pull_requests`, and `github_get_pull_request`. Tool arguments never accept a GitHub token or arbitrary API URL. The adapter uses the fixed GitHub REST origin, bounded pagination/timeouts, path/ref validation, safe error mapping and a 512 KB text-file limit. It loads only the active `GithubConnection` for the authenticated MCP user and refreshes near-expiry credentials with atomic refresh-token rotation. No write tools are exposed.\n\n## 7. Required environment configuration
 - PUBLIC_BASE_URL: canonical HTTPS MCP/authorization issuer base URL.
 - DATABASE_URL or DB_HOST/DB_NAME/DB_USERNAME/DB_PASSWORD.
 - TOKEN_ENCRYPTION_KEY: high-entropy base64-encoded 32-byte key from secret storage.
@@ -79,7 +79,7 @@ GitHub browser login, encrypted PKCE state, session cookies and database persist
 
 Never ask the developer to paste production secrets into chat. Configure them in the hosting provider's secret manager.
 
-## 7. Security acceptance tests
+## 8. Security acceptance tests
 - Missing, malformed, expired, revoked, wrong-issuer, wrong-audience, and insufficient-scope MCP tokens are rejected.
 - PKCE mismatch, state mismatch/replay, authorization-code replay, redirect mismatch, and resource mismatch are rejected.
 - User A cannot read, refresh, disconnect, or use User B's GitHub connection.
@@ -88,8 +88,8 @@ Never ask the developer to paste production secrets into chat. Configure them in
 - Encryption/decryption, tamper detection, key rotation, deletion, refresh-token rotation, and log redaction are tested.
 - OAuth endpoints use HTTPS and secure browser-session/CSRF protections.
 
-## 8. Deployment dependency
+## 9. Deployment dependency
 The exact public HTTPS hostname is required before callback URLs, issuer metadata, resource audience, and production mcp.json can be finalized. Register the GitHub App callback only after the hostname is selected. Store credentials in deployment secrets, not in Git or chat.
 
-## 9. Current implementation boundary
-The server exposes a public read-only status tool and an authenticated read-only profile tool. OAuth discovery, consent, authorization-code exchange, opaque access-token validation and revocation are implemented. `mcp.json` still declares `auth: none` because no stable public HTTPS hostname has been selected; update its OAuth URLs and `client.mode: cimd` only after deployment. No GitHub repository tools are exposed. First-time GitHub sign-in resumes the original OAuth authorization request using a state-bound, validated relative return path. Live database and ChatGPT end-to-end validation remain release gates.
+## 10. Current implementation boundary
+The server exposes a public read-only status tool and an authenticated read-only profile tool. OAuth discovery, consent, authorization-code exchange, opaque access-token validation and revocation are implemented. `mcp.json` still declares `auth: none` because no stable public HTTPS hostname has been selected; update its OAuth URLs and `client.mode: cimd` only after deployment. Read-only GitHub repository tools are exposed and enforce per-user identity plus `github:read`. First-time GitHub sign-in resumes the original OAuth authorization request using a state-bound, validated relative return path. Live database and ChatGPT end-to-end validation remain release gates.
