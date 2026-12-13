@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories. Every developer connects their own GitHub account; maintainer credentials are never shared. The authoritative workflow is in `references/MASTER_PROMPT.md`.
 
-> **Current status:** GitHub browser login/callback, encrypted PKCE verifier persistence, GitHub profile verification, per-GitHub-ID account persistence, signed browser sessions and CSRF validation helpers are implemented. GitHub Actions passes the current test suite, including per-user GitHub repository API tests. The live MySQL migration and real GitHub App credentials have not yet been verified. The MCP OAuth 2.1 authorization-server flow, audience-bound opaque tokens, bearer validation and authenticated profile tool are implemented and CI-tested. Live MySQL, real ChatGPT CIMD discovery, production domain/TLS and repository tools remain pending. Read-only repository, file, directory, branch and pull-request tools are now implemented and CI-tested.
+> **Current status:** GitHub browser login/callback, encrypted PKCE verifier persistence, GitHub profile verification, per-GitHub-ID account persistence, signed browser sessions and CSRF validation helpers are implemented. GitHub Actions passes the current test suite, including per-user GitHub repository API tests. The live MySQL migration and real GitHub App credentials have not yet been verified. The MCP OAuth 2.1 authorization-server flow, audience-bound opaque tokens, bearer validation and authenticated profile tool are implemented and CI-tested. Live MySQL, real ChatGPT CIMD discovery and production domain/TLS remain pending. Read-only repository, file, directory, branch and pull-request tools are implemented; CI verification is running.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -121,7 +121,7 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 | 2026-12-13 | MCP baseline | Stateless transport, status tool, HTTP hardening | CI passed | Earlier history |
 | 2026-12-13 | OAuth primitives and persistence | PKCE, encryption, hashed state/code, account and token lifecycle | 23 tests passed before browser milestone | Earlier history |
 | 2026-12-13 | GitHub browser OAuth | Login/callback, encrypted verifier, profile verification, signed session, CSRF helper | 28/28 CI tests pass | Earlier milestone |
-| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool and login continuation | 32/32 CI tests pass | See latest commit |
+| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool and login continuation | 32/32 CI tests pass | Earlier commit |\n| 2026-12-13 | GitHub repository tools | Per-user repository, file, directory, branch and PR reads; encrypted credential refresh | CI verification running | See latest commit |
 
 ## Release checklist
 - [x] Owner standards and reference audit
