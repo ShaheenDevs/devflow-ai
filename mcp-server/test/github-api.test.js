@@ -100,3 +100,47 @@ test("GitHub API failures are mapped without exposing response bodies", async ()
     return true;
   });
 });
+
+
+test("write workflows require approval, use exact base SHAs and keep commits on feature branches", async () => {
+  const f=fixture();
+  const sha="a".repeat(40),nextSha="b".repeat(40),commitSha="c".repeat(40);
+  const writeCalls=[];
+  const fetchImpl=async(url,options={})=>{
+    const parsed=new URL(url),path=parsed.pathname,method=options.method||"GET";
+    writeCalls.push({path,method,body:options.body?JSON.parse(options.body):null});
+    let body={};
+    if(path.endsWith("/branches/main"))body={name:"main",protected:true,commit:{sha}};
+    else if(path.includes("/branches/devflow%2Ffeature"))body={name:"devflow/feature",protected:false,commit:{sha}};
+    else if(path==="/repos/alice/repo")body={default_branch:"main"};
+    else if(path.endsWith("/git/commits/"+sha))body={tree:{sha:"d".repeat(40)}};
+    else if(path.endsWith("/git/blobs"))body={sha:"e".repeat(40)};
+    else if(path.endsWith("/git/trees"))body={sha:"f".repeat(40)};
+    else if(path.endsWith("/git/commits")&&method==="POST")body={sha:commitSha};
+    else if(path.endsWith("/git/refs")&&method==="POST")body={object:{sha}};
+    else if(path.endsWith("/git/refs/heads/devflow/feature")&&method==="PATCH")body={object:{sha:commitSha}};
+    else if(path.endsWith("/pulls")&&method==="POST")body={number:12,title:"Feature",state:"open",draft:true,head:{ref:"devflow/feature"},base:{ref:"main"},html_url:"https://github.com/alice/repo/pull/12"};
+    return{ok:true,status:200,headers:{get:()=>null},json:async()=>body};
+  };
+  const api=createGithubApi({models:f.models,encryptionKey:key,fetchImpl});
+  await assert.rejects(api.createBranch({userId:"user-a",repository:"alice/repo",baseBranch:"main",branchName:"feature",expectedBaseSha:sha}),/Explicit approval/);
+  await assert.rejects(api.createBranch({userId:"user-a",repository:"alice/repo",baseBranch:"main",branchName:"feature",expectedBaseSha:"9".repeat(40),approval:"APPROVE"}),/changed since preview/);
+  const branch=await api.createBranch({userId:"user-a",repository:"alice/repo",baseBranch:"main",branchName:"feature",expectedBaseSha:sha,approval:"APPROVE"});
+  assert.equal(branch.branch,"devflow/feature");
+  const commit=await api.commitFiles({userId:"user-a",repository:"alice/repo",branchName:"feature",expectedHeadSha:sha,message:"feat: add file",changes:[{path:"lib/example.js",content:"export const value = 1;"}],approval:"APPROVE"});
+  assert.equal(commit.commitSha,commitSha);
+  assert.deepEqual(commit.filesChanged,["lib/example.js"]);
+  const pr=await api.createPullRequest({userId:"user-a",repository:"alice/repo",branchName:"feature",baseBranch:"main",title:"Feature",body:"Reviewed change",draft:true,approval:"APPROVE"});
+  assert.equal(pr.number,12);
+  assert.ok(writeCalls.some(call=>call.method==="PATCH"&&call.path.endsWith("/git/refs/heads/devflow/feature")));
+  assert.ok(writeCalls.some(call=>call.method==="POST"&&call.path.endsWith("/pulls")));
+});
+
+test("write workflow blocks invalid feature names, path traversal and oversized file changes", async () => {
+  const f=fixture();
+  const api=createGithubApi({models:f.models,encryptionKey:key,fetchImpl:f.fetchImpl});
+  await assert.rejects(api.createBranch({userId:"user-a",repository:"alice/repo",baseBranch:"main",branchName:"../main",expectedBaseSha:"a".repeat(40),approval:"APPROVE"}),/Branch name/);
+  await assert.rejects(api.commitFiles({userId:"user-a",repository:"alice/repo",branchName:"feature",expectedHeadSha:"a".repeat(40),message:"bad",changes:[{path:"../secret",content:"x"}],approval:"APPROVE"}),/path is invalid/);
+  await assert.rejects(api.commitFiles({userId:"user-a",repository:"alice/repo",branchName:"feature",expectedHeadSha:"a".repeat(40),message:"big",changes:[{path:"large.txt",content:"x".repeat(131073)}],approval:"APPROVE"}),/128 KB/);
+  assert.equal(f.calls.length,0);
+});
