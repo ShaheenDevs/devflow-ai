@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "devflow-ai",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Developer workflow skills for Flutter and Node.js projects with per-user GitHub OAuth and MCP authorization.",
   "author": {
     "name": "ShaheenDevs",
