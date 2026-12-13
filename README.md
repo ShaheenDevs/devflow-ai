@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. The provider and crypto test suite passes in CI (15/15); database model tests are now added and awaiting CI. The server still exposes only a public read-only status tool. Browser callbacks, state consumption, refresh-token persistence services, MCP OAuth, repository tools, production hosting, and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. Browser callbacks, state consumption, refresh-token persistence services, MCP OAuth, repository tools, production hosting, and public submission remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -28,7 +28,7 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | OAuth architecture | ☒ Documented; implementation continues |
 | GitHub App OAuth provider helpers and PKCE | ☒ Implemented; 15 tests pass in CI |
 | AES-256-GCM credential encryption primitives | ☒ Implemented; CI verified |
-| Initial MySQL/Sequelize OAuth models and migration | [~] Implemented; CI verification pending |
+| Initial MySQL/Sequelize OAuth models and migration | ☒ Model tests pass in CI; live MySQL migration pending |
 | MCP OAuth 2.1 authorization server | ☐ Pending |
 | Persistent single-use state and token lifecycle services | ☐ Pending |
 | GitHub callback and per-user connection lifecycle | ☐ Pending |
@@ -48,7 +48,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline | ☒ | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | CI passed |
 | OAuth primitives | ☒ | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | 15 tests pass |
-| Database schema | [~] | Sequelize models, MySQL migration, configuration and model tests | CI pending |
+| Database schema | [~] | Sequelize models, MySQL migration, configuration and model tests | 17 CI tests pass; live DB migration pending |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
@@ -58,7 +58,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 - Added initial Sequelize models and reversible MySQL migration for users, GitHub connections, OAuth states, authorization codes, access-token hashes, and audit events.
 
 ## E. Pending Work
-1. Verify the database schema/model additions in CI.
+1. Run the Sequelize migration against an isolated MySQL test database and verify schema rollback.
 2. Implement transactional one-time state consumption and PKCE verification in callback handlers.
 3. Implement GitHub account linking, encrypted credential persistence, and atomic refresh-token rotation.
 4. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, consent, and per-tool security schemes.
@@ -104,13 +104,13 @@ MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible i
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | HTTP tests passing in CI | See commit history |
 | 2026-12-13 | OAuth primitives | PKCE, AES-256-GCM, GitHub App OAuth helpers | Passed: 15 tests | d2f84ea |
-| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | Pending CI | See commit history |
+| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | 17 CI tests pass; live DB migration pending | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [x] MCP transport/status tool and six HTTP tests
 - [x] OAuth provider/crypto primitives; 15 tests passed
-- [~] MySQL schema/models and migration; CI verification pending
+- [~] MySQL models/config and migration; 17 CI tests pass, live MySQL migration pending
 - [ ] Persistent state consumption, GitHub account linking, and token rotation
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
