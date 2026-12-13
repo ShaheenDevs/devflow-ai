@@ -14,6 +14,7 @@ export function defineModels(sequelize) {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
     githubUserId: { type: DataTypes.BIGINT, allowNull: false, field: "github_user_id" },
+    isPrimary: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: "is_primary" },
     encryptedAccessToken: { type: DataTypes.TEXT, allowNull: true, field: "encrypted_access_token" },
     encryptedRefreshToken: { type: DataTypes.TEXT, allowNull: true, field: "encrypted_refresh_token" },
     accessTokenExpiresAt: { type: DataTypes.DATE, allowNull: true, field: "access_token_expires_at" },
