@@ -59,7 +59,16 @@ Files: mcp-server/src/auth/crypto.js and mcp-server/src/github/oauth.js.
 
 GitHub browser login, encrypted PKCE state, session cookies and database persistence are implemented separately. MCP OAuth routes are implemented in `mcp-server/src/auth/oauth-server.js`.
 
-## 5. MCP OAuth implementation details\n- RFC 9728 resource metadata and RFC 8414 authorization-server metadata are exposed at the root well-known paths.\n- Authorization endpoint validates ChatGPT CIMD metadata and exact registered redirect URI, requires an authenticated browser session, displays explicit consent, and echoes `state` plus issuer `iss` on success/denial responses.\n- Token endpoint consumes one-time authorization codes bound to client ID, redirect URI, resource and PKCE S256 verifier.\n- Access tokens are cryptographically random opaque values; only SHA-256 hashes are stored. Tokens are one-hour, audience-bound and revocable.\n- `devflow_profile` is an OAuth-protected read-only tool (`github:read`) and uses OpenAI profile metadata. `devflow_status` remains explicitly `noauth`.\n- Only `github:read` is currently supported. No refresh token is issued; reauthorization is required after expiry.\n- The bearer validator runs for every MCP POST carrying an access token; protected tool handlers enforce identity and scopes.\n\n## 6. Required environment configuration
+## 5. MCP OAuth implementation details
+- RFC 9728 resource metadata and RFC 8414 authorization-server metadata are exposed at the root well-known paths.
+- Authorization endpoint validates ChatGPT CIMD metadata and exact registered redirect URI, requires an authenticated browser session, displays explicit consent, and echoes `state` plus issuer `iss` on success/denial responses.
+- Token endpoint consumes one-time authorization codes bound to client ID, redirect URI, resource and PKCE S256 verifier.
+- Access tokens are cryptographically random opaque values; only SHA-256 hashes are stored. Tokens are one-hour, audience-bound and revocable.
+- `devflow_profile` is an OAuth-protected read-only tool (`github:read`) and uses OpenAI profile metadata. `devflow_status` remains explicitly `noauth`.
+- Only `github:read` is currently supported. No refresh token is issued; reauthorization is required after expiry.
+- The bearer validator runs for every MCP POST carrying an access token; protected tool handlers enforce identity and scopes.
+
+## 6. Required environment configuration
 - PUBLIC_BASE_URL: canonical HTTPS MCP/authorization issuer base URL.
 - DATABASE_URL or DB_HOST/DB_NAME/DB_USERNAME/DB_PASSWORD.
 - TOKEN_ENCRYPTION_KEY: high-entropy base64-encoded 32-byte key from secret storage.

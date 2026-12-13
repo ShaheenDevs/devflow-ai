@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories. Every developer connects their own GitHub account; maintainer credentials are never shared. The authoritative workflow is in `references/MASTER_PROMPT.md`.
 
-> **Current status:** GitHub browser login/callback, encrypted PKCE verifier persistence, GitHub profile verification, per-GitHub-ID account persistence, signed browser sessions and CSRF validation helpers are implemented. GitHub Actions passes 28/28 tests. The live MySQL migration and real GitHub App credentials have not yet been verified. The MCP OAuth 2.1 authorization-server flow, audience-bound opaque tokens, bearer validation and authenticated profile tool are implemented and CI-tested. Live MySQL, real ChatGPT CIMD discovery, production domain/TLS and repository tools remain pending.
+> **Current status:** GitHub browser login/callback, encrypted PKCE verifier persistence, GitHub profile verification, per-GitHub-ID account persistence, signed browser sessions and CSRF validation helpers are implemented. GitHub Actions passes 32/32 tests. The live MySQL migration and real GitHub App credentials have not yet been verified. The MCP OAuth 2.1 authorization-server flow, audience-bound opaque tokens, bearer validation and authenticated profile tool are implemented and CI-tested. Live MySQL, real ChatGPT CIMD discovery, production domain/TLS and repository tools remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -29,7 +29,8 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | GitHub browser login initiation and callback | ☒ Implemented and tested with mocked provider |
 | GitHub profile verification and numeric-ID account mapping | ☒ Implemented and tested |
 | Signed browser session cookies and CSRF validation helper | ☒ Implemented and tested |
-| MCP OAuth 2.1 authorization server (CIMD, metadata, consent, PKCE, token/revoke) | ☒ Implemented and CI-tested; production configuration pending |\n| Authenticated GitHub profile tool and bearer token validation | ☒ Implemented and CI-tested |
+| MCP OAuth 2.1 authorization server (CIMD, metadata, consent, PKCE, token/revoke) | ☒ Implemented and CI-tested; production configuration pending |
+| Authenticated GitHub profile tool and bearer token validation | ☒ Implemented and CI-tested |
 | Full link flow for an already authenticated DevFlow identity | ☐ Pending |
 | Session revocation/central logout | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
@@ -47,7 +48,8 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline and CI | ☒ | Stateless transport, status tool, host checks | CI passed |
 | OAuth provider primitives | ☒ | GitHub App code/refresh exchange, PKCE and encryption | 15 tests |
 | OAuth persistence | ☒ | Hashed state/code, one-time consumption, account persistence, refresh rotation and disconnect | Unit tests pass; live DB pending |
-| GitHub browser OAuth | ☒ | Initiation, callback, encrypted verifier, profile lookup, session cookie and CSRF helper | Callback/replay, invalid-state, session and CSRF tests pass |\n| MCP OAuth 2.1 | ☒ | RFC 9728/8414 discovery, ChatGPT CIMD, explicit consent, PKCE, resource-bound opaque tokens, revoke and bearer validation | OAuth metadata, token exchange, replay, audience, challenge and revocation tests pass |
+| GitHub browser OAuth | ☒ | Initiation, callback, encrypted verifier, profile lookup, session cookie and CSRF helper | Callback/replay, invalid-state, session and CSRF tests pass |
+| MCP OAuth 2.1 | ☒ | RFC 9728/8414 discovery, ChatGPT CIMD, explicit consent, PKCE, resource-bound opaque tokens, revoke and bearer validation | OAuth metadata, token exchange, replay, audience, challenge and revocation tests pass |
 | Production integration | [~] | MySQL migration, real GitHub App, TLS/proxy and deployment secrets | Not run; environment not configured |
 
 ## D. Completed Work
@@ -58,7 +60,9 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 - Added AES-256-GCM encryption for GitHub credentials and temporary PKCE verifiers.
 - Added Sequelize persistence for one-time state/code consumption, GitHub account identity, encrypted tokens, refresh rotation and disconnect.
 - Added `GET /auth/github` and `GET /auth/github/callback`; callback consumes state once, verifies callback binding, exchanges the code, checks GitHub `/user`, maps account by immutable GitHub numeric ID and sets a signed browser session.
-- GitHub App authorization requests `offline_access` to request expiring user access tokens and refresh tokens.\n- Added MCP OAuth 2.1 discovery, ChatGPT CIMD client metadata validation, consent screen, issuer-bound authorization responses, exact redirect/resource/client binding, PKCE S256 token exchange, opaque hashed access tokens, revocation and bearer validation.\n- Added authenticated `devflow_profile` tool with per-tool OAuth `securitySchemes` and OpenAI profile metadata; public status tool remains `noauth`.
+- GitHub App authorization requests `offline_access` to request expiring user access tokens and refresh tokens.
+- Added MCP OAuth 2.1 discovery, ChatGPT CIMD client metadata validation, consent screen, issuer-bound authorization responses, exact redirect/resource/client binding, PKCE S256 token exchange, opaque hashed access tokens, revocation and bearer validation.
+- Added authenticated `devflow_profile` tool with per-tool OAuth `securitySchemes` and OpenAI profile metadata; public status tool remains `noauth`.
 
 ## E. Pending Work
 1. Run the initial and follow-up Sequelize migrations against an isolated MySQL 8 database; verify rollback.
@@ -77,7 +81,12 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | GET | `/health` | None | Service/MCP readiness; does not imply MCP OAuth is enabled |
 | GET | `/auth/github` | None | Start GitHub App browser authorization when database and OAuth environment are configured |
 | GET | `/auth/github/callback` | One-time OAuth state + PKCE | Verify GitHub callback, persist identity and issue browser session |
-| POST | `/mcp` | Public status; bearer token validated when supplied for authenticated tools | Stateless MCP endpoint |\n| GET | `/.well-known/oauth-protected-resource` | None | RFC 9728 resource metadata |\n| GET | `/.well-known/oauth-authorization-server` | None | RFC 8414 authorization-server metadata |\n| GET/POST | `/oauth/authorize` | Browser session + CSRF on POST | ChatGPT CIMD authorization and user consent |\n| POST | `/oauth/token` | Public client + PKCE | Exchange one-time code for audience-bound bearer token |\n| POST | `/oauth/revoke` | Public client | Revoke opaque access token |
+| POST | `/mcp` | Public status; bearer token validated when supplied for authenticated tools | Stateless MCP endpoint |
+| GET | `/.well-known/oauth-protected-resource` | None | RFC 9728 resource metadata |
+| GET | `/.well-known/oauth-authorization-server` | None | RFC 8414 authorization-server metadata |
+| GET/POST | `/oauth/authorize` | Browser session + CSRF on POST | ChatGPT CIMD authorization and user consent |
+| POST | `/oauth/token` | Public client + PKCE | Exchange one-time code for audience-bound bearer token |
+| POST | `/oauth/revoke` | Public client | Revoke opaque access token |
 | GET/DELETE | `/mcp` | None | HTTP 405; stateless endpoint |
 
 The GitHub browser login is separate from ChatGPT-to-DevFlow MCP authorization. OAuth discovery and authorization endpoints are implemented. `mcp.json` remains `auth: none` until a stable public HTTPS origin is selected and the fixed manifest OAuth URLs can be populated for submission.
@@ -90,7 +99,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 - In `mcp-server`, run `npm install`, `npm test`, then `npm start`.
 - Configure database values in `mcp-server/.env`; use a dedicated least-privilege DB user.
 - Run `npm run db:migrate` before enabling the browser OAuth routes.
-- Configure `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and the exact `GITHUB_APP_CALLBACK_URL`.\n- Configure `PUBLIC_BASE_URL` as the exact canonical HTTPS origin and `MCP_RESOURCE_URL` as the canonical resource identifier (defaults to `PUBLIC_BASE_URL`).
+- Configure `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and the exact `GITHUB_APP_CALLBACK_URL`.
+- Configure `PUBLIC_BASE_URL` as the exact canonical HTTPS origin and `MCP_RESOURCE_URL` as the canonical resource identifier (defaults to `PUBLIC_BASE_URL`).
 - Generate `TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32`; generate an independent `SESSION_SIGNING_KEY` with `openssl rand -hex 32`.
 - Set `ALLOWED_HOSTS` to exact comma-separated hostnames. Production must use HTTPS.
 - Never store production secrets in Git or chat; use the hosting provider's secret manager.
@@ -99,7 +109,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 - Browser flow tests use mocked Sequelize models and a mocked GitHub provider; no real GitHub authorization or live MySQL migration has been run.
 - Browser sessions are signed and expire after eight hours; server-side session revocation/central logout is not yet implemented.
 - CSRF validation helper is available; authenticated state-changing routes must use it when those routes are added.
-- Full linking into an existing DevFlow identity and GitHub repository tools are pending.\n- MCP OAuth flow is implemented, but has not yet been exercised against live ChatGPT CIMD metadata, a deployed HTTPS issuer or a real MySQL database.
+- Full linking into an existing DevFlow identity and GitHub repository tools are pending.
+- MCP OAuth flow is implemented, but has not yet been exercised against live ChatGPT CIMD metadata, a deployed HTTPS issuer or a real MySQL database.
 - Production hostname/provider is not selected; `mcp.json` URL remains a placeholder.
 - No production hosting, external security audit or public listing has occurred.
 
@@ -109,7 +120,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 | 2026-12-13 | Owner standards and reference audit | Project prompt, Stacked and backend standards | Reviewed | Earlier history |
 | 2026-12-13 | MCP baseline | Stateless transport, status tool, HTTP hardening | CI passed | Earlier history |
 | 2026-12-13 | OAuth primitives and persistence | PKCE, encryption, hashed state/code, account and token lifecycle | 23 tests passed before browser milestone | Earlier history |
-| 2026-12-13 | GitHub browser OAuth | Login/callback, encrypted verifier, profile verification, signed session, CSRF helper | 28/28 CI tests pass | Earlier milestone |\n| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool | 32/32 CI tests pass | See latest commit |
+| 2026-12-13 | GitHub browser OAuth | Login/callback, encrypted verifier, profile verification, signed session, CSRF helper | 28/28 CI tests pass | Earlier milestone |
+| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool | 32/32 CI tests pass | See latest commit |
 
 ## Release checklist
 - [x] Owner standards and reference audit
@@ -120,7 +132,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 - [x] Signed browser session and CSRF validation helper
 - [ ] Live MySQL migration/integration and rollback
 - [ ] Existing-DevFlow-account link flow and server-side session revocation
-- [x] MCP OAuth 2.1 authorization flow, discovery and bearer-token tests\n- [ ] Production CIMD/ChatGPT connection test and fixed manifest OAuth configuration
+- [x] MCP OAuth 2.1 authorization flow, discovery and bearer-token tests
+- [ ] Production CIMD/ChatGPT connection test and fixed manifest OAuth configuration
 - [ ] GitHub repository tools implemented with least privilege
 - [ ] Security/privacy review complete
 - [ ] Production deployment and package validated
