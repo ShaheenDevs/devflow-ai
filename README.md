@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). The npm v3 lockfile is committed; CI is switching to clean `npm ci` installs. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -28,7 +28,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
-| npm package lockfile | [~] Automated generation workflow added; lockfile PR pending |
+| npm v3 package lockfile | ☒ Committed from Node.js 22/npm 10; clean CI install verification pending |
 | Flutter and Node templates | ☐ Pending |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
@@ -46,7 +46,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Migration command reliability | ☒ | CI passed on commit 8a15280 |
 | Dependency security gate | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) |
 | MySQL 8 migrations and full rollback | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) |
-| Reproducible npm dependency installation | [~] | Lockfile generation workflow queued |
+| Reproducible npm dependency installation | [~] | Lockfile merged; `npm ci` CI verification pending |
 | OAuth database concurrency tests | ☐ | Pending |
 | Flutter and Node templates | ☐ | Pending |
 | Live GitHub App integration | [!] | Requires configured app permissions and test account |
@@ -64,7 +64,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - CI runs syntax checks, unit/mocked tests, npm audit and a MySQL 8 service integration suite. The integration suite applies all migrations, verifies schema/index/foreign-key behavior and identity/session constraints, then rolls all migrations back and confirms application tables are removed. The first live run exposed a foreign-key/index incompatibility; the migration was corrected and the full MySQL 8 suite subsequently passed.
 
 ## E. Pending Work
-1. Commit the generated npm lockfile and establish reproducible clean installs.
+1. Verify clean `npm ci` installs and npm audit using the committed lockfile.
 2. Add real-database concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
 3. Build Flutter/backend templates from verified reference patterns.
 4. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
@@ -108,7 +108,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - MySQL 8 migration and complete rollback passed CI, but production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
-- A committed package-lock.json is not yet present. A temporary, narrowly-triggered workflow is generating it on an isolated automation branch; use npm ci after it is merged.
+- The npm v3 package-lock.json is committed. CI is being switched from npm install to npm ci; clean lockfile-based installation still requires a successful CI run.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
 - No production deployment, external security audit or public listing has occurred.
 
@@ -125,7 +125,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | Migration command reliability | Explicit Sequelize migration path, status command and regression test | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149260090) | `8a15280` |
 | 2026-12-13 | Dependency security gate | npm audit and source/test syntax check | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) | `be1cba5` |
 | 2026-12-14 | MySQL 8 migration and rollback | Fixed FK/index migration ordering; added live MySQL schema, uniqueness, cascade and full rollback checks | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) | `359f3c3` |
-| 2026-12-14 | Reproducible dependencies | Added one-time lockfile generation workflow; isolated automation branch/PR follows | Pending | Current |
+| 2026-12-14 | Reproducible dependencies | Generated npm v3 lockfile with Node.js 22/npm 10 and merged PR #1 | Generation workflow passed; clean `npm ci` verification pending | `2e12258` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -136,7 +136,8 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] GitHub identity linking and browser-session revocation
 - [x] MySQL 8 migration and complete rollback CI
 - [x] Secondary GitHub connection listing and primary selection
-- [ ] Reproducible npm lockfile and clean npm ci
+- [x] Reproducible npm lockfile committed
+- [ ] Clean npm ci CI verification
 - [ ] OAuth concurrency integration tests
 - [ ] Flutter and Node.js templates
 - [ ] Live GitHub App read/write permission verification

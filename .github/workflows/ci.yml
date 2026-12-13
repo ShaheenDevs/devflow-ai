@@ -52,7 +52,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         working-directory: mcp-server
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Audit dependency vulnerabilities
         working-directory: mcp-server
         run: npm audit --audit-level=high
