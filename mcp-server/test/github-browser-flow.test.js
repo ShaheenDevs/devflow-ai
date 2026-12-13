@@ -26,7 +26,7 @@ function fixtures(){
  return{models,states,connections,sessions,users};
 }
 test("GitHub callback exchanges PKCE once, creates account session and rejects replay",async t=>{
- const{models,states,connections}=fixtures(),key=Buffer.alloc(32,9).toString("base64");
+ const{models,states,connections,sessions}=fixtures(),key=Buffer.alloc(32,9).toString("base64");
  const env={NODE_ENV:"test",GITHUB_APP_CLIENT_ID:"id",GITHUB_APP_CALLBACK_URL:"http://localhost/auth/github/callback",TOKEN_ENCRYPTION_KEY:key,SESSION_SIGNING_KEY:"s".repeat(64)};
  let exchanges=0;
  const githubClient={
