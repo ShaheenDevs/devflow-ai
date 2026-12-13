@@ -33,7 +33,7 @@ test("health reports MCP readiness without claiming GitHub OAuth readiness", asy
     assert.equal(body.mcpTransport, "ready");
     assert.equal(body.githubOAuth, "not_configured");
     assert.equal(body.mcpOAuth, "not_configured");
-    assert.equal(body.repositoryTools, "disabled");
+    assert.equal(body.repositoryTools, "not_configured");
   });
 });
 
