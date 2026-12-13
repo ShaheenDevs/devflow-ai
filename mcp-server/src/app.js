@@ -17,7 +17,7 @@ function requestHostname(hostHeader) {
   }
 }
 
-export function createApp({ githubAuthRouter = null, oauthServerRouter = null, models = null, resource = null } = {}) {
+export function createApp({ githubAuthRouter = null, oauthServerRouter = null, models = null, resource = null, githubApi = null } = {}) {
   const app = express();
   const hosts = allowedHostnames();
   app.disable("x-powered-by");
@@ -35,11 +35,10 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
   app.use(express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }));
 
   if (oauthServerRouter) app.use(oauthServerRouter);
-
   if (githubAuthRouter) app.use("/auth", githubAuthRouter);
 
   app.get("/health", (_req, res) => {
-    res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: githubAuthRouter ? "browser_flow_enabled" : "not_configured", mcpOAuth: oauthServerRouter ? "authorization_server_enabled" : "not_configured", repositoryTools: "disabled" });
+    res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: githubAuthRouter ? "browser_flow_enabled" : "not_configured", mcpOAuth: oauthServerRouter ? "authorization_server_enabled" : "not_configured", repositoryTools: githubApi ? "read_only_enabled" : "not_configured" });
   });
 
   app.post("/mcp", async (req, res) => {
@@ -52,7 +51,7 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
       }
     }
     const metadataUrl = (process.env.PUBLIC_BASE_URL || "https://devflow.example") + "/.well-known/oauth-protected-resource";
-    const mcpServer = createMcpServer({ models, authContext: { identity }, oauthMetadataUrl: metadataUrl });
+    const mcpServer = createMcpServer({ models, authContext: { identity }, githubApi, oauthMetadataUrl: metadataUrl });
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     try {
       await mcpServer.connect(transport);
@@ -67,14 +66,12 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
   });
 
   app.all("/mcp", (_req, res) => {
-    res.set("Allow", "POST").status(405).json({ error: "method_not_allowed", message: "This stateless MCP endpoint accepts POST requests only." });
+    res.set("Allow", "POST").status(405).json({ error: "method_not_allowed", message: "Use POST for stateless MCP requests." });
   });
-
   app.use((error, _req, res, _next) => {
-    if (res.headersSent) return;
-    if (error && error.type === "entity.too.large") return res.status(413).json({ error: "payload_too_large" });
-    if (error instanceof SyntaxError && "body" in error) return res.status(400).json({ error: "invalid_json" });
-    return res.status(400).json({ error: "bad_request" });
+    if (error?.type === "entity.too.large") return res.status(413).json({ error: "payload_too_large" });
+    if (error instanceof SyntaxError && error.status === 400) return res.status(400).json({ error: "invalid_json" });
+    return res.status(500).json({ error: "internal_error" });
   });
   return app;
 }
