@@ -1,13 +1,21 @@
 # Authentication implementation notes
 
-Implement an OAuth 2.1 authorization layer suitable for the MCP client and a separate GitHub OAuth authorization-code flow for the developer's GitHub account.
+The first provider and cryptography foundation is implemented, but no browser callback, database persistence, or MCP OAuth authorization server is enabled yet.
 
-Required invariants:
-1. Validate redirect URIs exactly; use PKCE S256 and single-use state.
-2. Bind each MCP principal to one DevFlow user identity.
-3. Store GitHub credentials encrypted with a managed key; support revocation and deletion.
-4. Never share credentials across users, even when they access the same repository.
-5. Check repository permissions on every write; default tools to read-only.
-6. Never accept a GitHub username or token from model-controlled tool arguments as proof of identity.
+## Implemented primitives
+- Cryptographically random URL-safe state and opaque values.
+- PKCE S256 challenge generation and constant-time challenge comparison.
+- AES-256-GCM authenticated encryption for credentials using a 32-byte base64 key.
+- GitHub App web-authorization URL generation, authorization-code exchange with PKCE, refresh-token exchange, and minimal authenticated-user lookup.
 
-Do not ship until this design is implemented, reviewed, and tested.
+## Required next steps
+1. Persist hashed, single-use state and PKCE verifier server-side; enforce TTL, replay protection, and exact callback matching.
+2. Persist DevFlow users and GitHub connections with Sequelize/MySQL; encrypt access and refresh tokens separately and atomically rotate refresh tokens.
+3. Implement MCP OAuth 2.1, discovery, resource metadata, signed short-lived tokens, consent, and per-tool security schemes.
+4. Bind repository tools to the validated DevFlow principal.
+5. Add disconnect/revocation, audit events, key versioning/rotation, and database-backed cross-user isolation tests.
+
+## Configuration
+Use GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET, and GITHUB_APP_CALLBACK_URL from the deployment secret manager. TOKEN_ENCRYPTION_KEY must be a base64-encoded random 32-byte key. Do not commit credentials or paste them into chat.
+
+These helpers are not a complete authentication flow and must not be exposed as a production login endpoint until persistence and replay protections are in place.
