@@ -1,108 +1,100 @@
 # DevFlow AI
 
-DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative development workflow is in references/MASTER_PROMPT.md.
+DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, focused reference audit, and a stateless MCP Streamable HTTP baseline are committed. Only a public read-only status tool is exposed. OAuth, GitHub tools, persistent authorization, executed tests, production hosting, and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, and a stateless MCP Streamable HTTP baseline are committed. The server exposes only a public read-only status tool. GitHub OAuth, repository tools, executed tests, production hosting, and public submission remain pending.
 
 ## A. Project Overview
 
-- **Purpose:** Help developers analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
+- **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
 - **Distribution goal:** Public OpenAI plugin.
-- **GitHub model:** Every developer authorizes their own GitHub account; maintainer credentials are never bundled or shared.
+- **GitHub model:** Each developer authorizes their own GitHub account; maintainer credentials are never shared.
 - **Flutter reference:** https://github.com/ShaheenDevs/edge_market_flutter
 - **Backend reference:** https://github.com/ShaheenDevs/edge_market_node_js
 
 ### Technology and architecture
-- Flutter/Dart with full Stacked architecture: views, ViewModels, service locator, services, dependency injection, generated navigation/router, dialogs, bottom sheets, and lifecycle facilities.
-- Every screen has a local widgets/ folder; app-wide widgets use common widgets. Search/reuse existing helper/support files.
+- Flutter/Dart with full Stacked: views, ViewModels, service locator, services, dependency injection, generated router, dialogs, bottom sheets, and lifecycle facilities.
+- Every screen owns a local widgets/ folder; app-wide widgets use common widgets. Reuse existing helpers/support files.
 - Backend: Node.js, JavaScript/CommonJS, Express, SQL, Sequelize, Sequelize CLI, JWT where required.
-- SQLite/Drift only when offline requirements justify it.
-- Firebase/Supabase are not primary backend choices.
-- MCP: Node.js 20+, Express 5, MCP TypeScript SDK v2, Zod 4, stateless Streamable HTTP.
+- SQLite/Drift only where offline requirements justify it.
+- MCP: Node.js 20+, Express 5, split MCP TypeScript SDK v2, Zod 4, stateless Streamable HTTP.
 
 ## B. Features and Status
 
 | Feature | Status |
 |---|---|
-| Public repository and initial package layout | [~] Scaffold committed; release validation pending |
-| Owner's complete Master Prompt and personal standards | ☒ Committed |
-| Focused source-level reference audit | ☒ Committed |
-| Nine workflow skills | [~] Initial versions committed; validation/expansion pending |
-| Stateless MCP HTTP transport | [~] Implemented; runtime/protocol tests not run |
-| Public read-only status tool | [~] Implemented; integration test pending |
-| OAuth architecture plan | ☒ Documented; implementation pending |
-| MCP OAuth 2.1 | ☐ Pending |
-| Per-user GitHub authorization | ☐ Pending |
+| Repository and package scaffold | [~] Committed; release validation pending |
+| Owner Master Prompt and standards | ☒ Committed |
+| Focused Flutter/Node source audit | ☒ Committed |
+| Nine workflow skills | [~] Initial versions committed |
+| Stateless MCP HTTP transport | [~] Implemented; runtime tests pending |
+| Public read-only status tool | [~] Implemented; protocol integration test pending |
+| OAuth architecture | ☒ Documented; implementation pending |
+| MCP OAuth 2.1 and GitHub per-user authorization | ☐ Pending |
 | Encrypted per-user credential storage | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
-| Flutter and Node.js templates | ☐ Pending |
-| Automated tests | [~] HTTP tests authored; not executed |
-| Production HTTPS hosting | [!] Public hostname/provider required |
-| ZIP packaging and OpenAI submission | ☐ Pending |
+| Flutter and Node templates | ☐ Pending |
+| HTTP tests and CI workflow | [~] Added; first CI run pending |
+| Production HTTPS hosting | [!] Domain/provider selection required |
+| Public submission | ☐ Pending |
 
-Status legend: ☒ Completed and tested; [~] Implemented but testing incomplete; ☐ Pending; [!] Blocked or requires a decision.
+Status legend: ☒ Completed and verified; [~] Implemented but verification incomplete; ☐ Pending; [!] Blocked or needs a decision.
 
 ## C. Development Progress
 
-| Feature | Status | Flutter | Backend | Testing |
-|---|---|---|---|---|
-| Owner standards | ☒ | Stacked/widget/helper rules | CommonJS/Express/Sequelize/security rules | Content reviewed |
-| Reference source audit | ☒ | Stacked bootstrap/generator/routing/services/sample view/tests | Server/routes/auth/middleware/models/migration | Static source review |
-| MCP transport baseline | [~] | N/A | Stateless HTTP + public status tool | Tests authored, not run |
-| OAuth design | ☒ | N/A | Two-flow architecture and data model documented | Design review only |
-| OAuth implementation | ☐ | N/A | Not implemented | Not run |
-| GitHub tool integration | ☐ | N/A | Not implemented | Not run |
-| Release package | ☐ | N/A | N/A | Not run |
+| Milestone | Status | Scope | Verification |
+|---|---|---|---|
+| Owner standards | ☒ | Master Prompt, Flutter Stacked/widget/helper, Node standards | Content reviewed |
+| Reference audit | ☒ | Stacked bootstrap/router/services/tests; backend routes/auth/models/migrations | Static source review |
+| MCP baseline | [~] | Stateless HTTP, public status tool, health and error handling | Tests authored |
+| OAuth design | ☒ | MCP and GitHub flows, token isolation, storage, security tests | Design review |
+| CI baseline | [~] | Node 22 syntax checks and HTTP tests | Workflow committed; run pending |
 
 ## D. Completed Work
 
-### Milestone 1 — Owner standards
-- Added complete Master Prompt and mandatory Flutter addendum.
-- Added full Stacked, per-screen widgets/, common widgets, helper reuse, and Node.js security standards.
-- Updated key workflow skills.
+### Owner standards and reference audit
+- Recorded the full owner workflow and Flutter addendum.
+- Verified reference Stacked generator, locator/router, service and ViewModel patterns.
+- Reviewed backend CommonJS/Express/Sequelize conventions and documented weaknesses not to copy.
+- Findings: references/REFERENCE_AUDIT.md.
 
-### Milestone 2 — Focused reference source audit
-- Verified Flutter Stacked generator, locator/router, service and ViewModel patterns.
-- Verified backend CommonJS/Express/Sequelize patterns and documented security weaknesses not to copy.
-- Full findings: references/REFERENCE_AUDIT.md.
+### MCP transport baseline
+- Added stateless Streamable HTTP at POST /mcp and public read-only devflow_status.
+- Added GET /health, request body limit, method rejection, safe errors, and shutdown handling.
+- Added HTTP tests for health, unsupported methods, oversized payloads, and malformed JSON.
+- Added GitHub Actions CI using Node.js 22.
 
-### Milestone 3 — MCP transport baseline
-- Updated to split MCP SDK v2 packages.
-- Added stateless Streamable HTTP endpoint at POST /mcp and public read-only devflow_status tool.
-- Added health endpoint, body limit, method rejection, safe error responses, shutdown handling, and HTTP tests.
-- Tests are authored but not executed.
-
-### Milestone 4 — OAuth design
-- Documented the two independent flows: ChatGPT→DevFlow MCP OAuth and developer→GitHub account authorization.
-- Defined PKCE/resource/audience/token checks, per-user token isolation, data model, deployment secrets, and security acceptance tests.
+### OAuth design
+- Separated ChatGPT→DevFlow MCP OAuth from developer→GitHub account authorization.
+- Documented PKCE, resource/audience validation, per-tool security schemes, user isolation, encryption, revocation, and security acceptance tests.
 - Full plan: references/OAUTH_ARCHITECTURE.md.
 
 ## E. Pending Work
 
-1. Execute npm install and npm test in Node.js 20+; fix any SDK/API incompatibilities.
-2. Select the public HTTPS hostname and hosting provider. This is required to finalize issuer, resource audience, redirect URIs, and mcp.json.
-3. Register/configure a GitHub App (preferred for least-privilege user authorization) or approved OAuth App, then store its credentials in hosting secrets.
-4. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, and consent.
+1. Review the first GitHub Actions run and fix any SDK/API or test failures.
+2. Select a public HTTPS hostname and hosting provider. This is required for issuer, resource audience, callbacks, and production manifest URLs.
+3. Configure a GitHub App with least-privilege permissions and deployment secrets.
+4. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, consent, and per-tool security schemes.
 5. Implement separate GitHub per-user authorization, encrypted token storage, disconnect/revocation, and cross-user isolation.
 6. Implement authenticated GitHub profile, repository discovery, file inspection, PR/issue, and carefully gated write tools.
-7. Populate Flutter and backend templates from verified patterns.
-8. Add CI, integration/security tests, dependency scanning, production HTTPS deployment, and privacy/security review.
-9. Validate ZIP/manifests and submit for OpenAI review.
+7. Build Flutter/backend templates from verified reference patterns.
+8. Add integration/security tests, dependency scanning, production HTTPS hosting, and privacy/security review.
+9. Validate package/manifests and submit for OpenAI review.
 
 ## F. API Documentation
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | /health | None | Reports MCP transport readiness and OAuth not implemented |
-| POST | /mcp | None for public status tool only | Stateless MCP endpoint |
+| GET | /health | None | Readiness summary; GitHub OAuth remains unimplemented |
+| POST | /mcp | None in current status-only phase | Stateless MCP endpoint |
 | GET/DELETE | /mcp | None | HTTP 405; stateless endpoint |
 | OAuth | TBD | Not implemented | Discovery and authorization endpoints pending |
 
-No private GitHub data or repository actions are available. Manifest hostnames are placeholders.
+No private GitHub data or repository actions are available. mcp.json contains a placeholder HTTPS URL and declares no authentication for the current public status-only server. Do not switch its auth mode to OAuth until the authorization server is implemented.
 
 ## G. Database Documentation
 
-No database is implemented. The OAuth plan proposes MySQL + Sequelize by default (matching the reference) with users, OAuth clients/codes/tokens, GitHub connections, one-time states, and security audit events. Plaintext tokens/codes are prohibited. See references/OAUTH_ARCHITECTURE.md.
+No production database is implemented. The OAuth plan proposes MySQL + Sequelize by default, with users, OAuth clients/codes/tokens, GitHub connections, one-time states, and audit events. Plaintext credentials/codes are prohibited. See references/OAUTH_ARCHITECTURE.md.
 
 ## H. Installation and Setup
 
@@ -111,44 +103,43 @@ No database is implemented. The OAuth plan proposes MySQL + Sequelize by default
 - In mcp-server run npm install, npm test, then npm start.
 - Defaults to HOST=0.0.0.0 and PORT=3000; local development may set HOST=127.0.0.1.
 - Health: GET /health. MCP: POST /mcp.
-- Current tools do not connect to GitHub.
+- Current status tool does not connect to GitHub.
 
-### Tests
-HTTP tests have been authored but not executed in this repository session. No test is marked passing without execution.
+### Verification
+HTTP tests and a GitHub Actions workflow are committed. Until the workflow completes successfully, tests must be treated as not yet passing.
 
 ## I. Known Issues and Limitations
 
-- OAuth and per-user GitHub token isolation are not implemented.
+- MCP OAuth and GitHub per-user authorization are not implemented.
 - Only a public read-only status tool is exposed.
 - Production HTTPS hostname/provider is not selected.
-- mcp.json contains placeholder URLs.
+- mcp.json URL remains a placeholder.
+- No lockfile yet; dependency resolution in CI is not currently pinned.
 - Privacy notice is a draft.
-- Reference backend security weaknesses are documented and must not be copied.
-- No package validation, production hosting, security audit, or public listing has occurred.
+- No production hosting, security audit, or public listing has occurred.
 
 ## J. Development History
 
 | Date | Milestone | Work | Tests | Commit |
 |---|---|---|---|---|
 | 2026-12-13 | Owner standards | Master Prompt and platform standards | Content reviewed | See commit history |
-| 2026-12-13 | Reference audit | Stacked and backend source patterns/security review | Static review | See commit history |
-| 2026-12-13 | MCP transport | Stateless HTTP, status tool, HTTP test cases | Authored, not run | See commit history |
-| 2026-12-13 | OAuth design | Two-flow model, storage, deployment and security requirements | Design only | See commit history |
+| 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
+| 2026-12-13 | MCP baseline | Stateless HTTP and status tool | Authored, not executed | See commit history |
+| 2026-12-13 | OAuth design | Separate flows and security requirements | Design review | See commit history |
+| 2026-12-13 | CI baseline | Node 22 workflow and malformed JSON test | First run pending | See commit history |
 
 ## Release checklist
-- [x] Owner standards recorded
-- [x] Focused reference audit recorded
-- [~] MCP transport/status tool implemented; runtime tests pending
+- [x] Owner standards and reference audit recorded
+- [~] MCP transport/status tool implemented; tests pending
 - [x] OAuth architecture documented
+- [~] CI workflow committed; first run pending
 - [ ] Public HTTPS hostname and hosting selected
 - [ ] MCP OAuth 2.1 implemented and tested
-- [ ] GitHub per-user authorization/PKCE implemented and tested
-- [ ] Encrypted token storage, revocation, and isolation verified
+- [ ] GitHub per-user authorization and token isolation verified
 - [ ] GitHub tools implemented with least privilege
 - [ ] Flutter and backend templates generated
-- [ ] CI and automated tests passing
 - [ ] Security/privacy review complete
 - [ ] Production deployment and package validated
 - [ ] OpenAI submission sent and approval received
 
-Never represent this project as published or production-ready until all applicable release gates are complete.
+Never represent this project as published or production-ready until all release gates are complete.

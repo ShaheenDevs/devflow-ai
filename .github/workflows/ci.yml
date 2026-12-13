@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp-server/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'mcp-server/**'
+      - '.github/workflows/ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mcp-server:
+    name: MCP server checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: mcp-server
+        run: npm install --no-audit --no-fund
+      - name: Check JavaScript syntax
+        working-directory: mcp-server
+        run: node --check src/index.js && node --check src/app.js && node --check src/mcp/server.js
+      - name: Run tests
+        working-directory: mcp-server
+        run: npm test

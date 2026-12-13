@@ -37,3 +37,12 @@ test("oversized JSON request is rejected", async () => {
     assert.equal(response.status, 413);
   });
 });
+
+test("malformed JSON is rejected without leaking parser details", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(baseUrl + "/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: "{invalid" });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.deepEqual(body, { error: "invalid_json" });
+  });
+});
