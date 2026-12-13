@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. Browser callbacks, state consumption, refresh-token persistence services, MCP OAuth, repository tools, production hosting, and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. HTTP callbacks and MCP OAuth endpoints remain pending; database-backed state/code consumption, account persistence, credential rotation and disconnect primitives are implemented and entering CI verification. Repository tools, production hosting and public submission remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -30,8 +30,8 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | AES-256-GCM credential encryption primitives | ☒ Implemented; CI verified |
 | Initial MySQL/Sequelize OAuth models and migration | ☒ Model tests pass in CI; live MySQL migration pending |
 | MCP OAuth 2.1 authorization server | ☐ Pending |
-| Persistent single-use state and token lifecycle services | ☐ Pending |
-| GitHub callback and per-user connection lifecycle | ☐ Pending |
+| Persistent state/code consumption, PKCE and token lifecycle primitives | [~] Implemented; CI verification pending |
+| GitHub account persistence, refresh rotation and disconnect primitives | [~] Implemented; CI verification pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
 | CI syntax and HTTP/security tests | ☒ 15 tests passed in previous source run |
@@ -61,12 +61,12 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 1. Run the Sequelize migration against an isolated MySQL test database and verify schema rollback.
 2. Implement transactional one-time state consumption and PKCE verification in callback handlers.
 3. Implement GitHub account linking, encrypted credential persistence, and atomic refresh-token rotation.
-4. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, consent, and per-tool security schemes.
-5. Add database-backed cross-user isolation, revocation, cleanup, and audit-redaction tests.
-6. Select a public HTTPS hostname and hosting provider; configure GitHub App callback and deployment secrets.
-7. Implement authenticated GitHub profile, repository discovery, file inspection, PR/issue, and carefully gated write tools.
-8. Build Flutter/backend templates from verified reference patterns.
-9. Add integration/security tests, dependency scanning, production hosting, privacy/security review, and public submission validation.
+3. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, consent, and per-tool security schemes.
+4. Add database-backed cross-user isolation, revocation, cleanup, and audit-redaction integration tests.
+5. Select a public HTTPS hostname and hosting provider; configure GitHub App callback and deployment secrets.
+6. Implement authenticated GitHub profile, repository discovery, file inspection, PR/issue, and carefully gated write tools.
+7. Build Flutter/backend templates from verified reference patterns.
+8. Add integration/security tests, dependency scanning, production hosting, privacy/security review, and public submission validation.
 
 ## F. API Documentation
 | Method | Endpoint | Auth | Purpose |
@@ -79,7 +79,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 No private GitHub data or repository actions are available. mcp.json declares no authentication for the current status-only server.
 
 ## G. Database Documentation
-MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible initial migration under src/db/migrations. Tables: users, github_connections, oauth_states, oauth_authorization_codes, oauth_access_tokens, and security_audit_events. Token values are encrypted; state/code/access-token values are hashed. Database runtime wiring and OAuth lifecycle services remain pending.
+MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible initial migration under src/db/migrations. Tables: users, github_connections, oauth_states, oauth_authorization_codes, oauth_access_tokens, and security_audit_events. Token values are encrypted; state/code/access-token values are hashed. Database runtime wiring and HTTP callback integration remain pending; persistence lifecycle primitives are implemented.
 
 ## H. Installation and Setup
 - Requires Node.js 20+ and MySQL 8+.
@@ -90,7 +90,7 @@ MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible i
 - Current status tool does not connect to GitHub.
 
 ## I. Known Issues and Limitations
-- Database models/schema exist, but callback handlers and persistence lifecycle services are not wired into request handling.
+- Database models/schema and persistence lifecycle primitives exist, but callback handlers are not wired into request handling.
 - MCP OAuth and GitHub per-user authorization are not production-ready.
 - Only a public read-only status tool is exposed.
 - Production HTTPS hostname/provider is not selected; mcp.json URL remains a placeholder.
@@ -104,14 +104,14 @@ MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible i
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | HTTP tests passing in CI | See commit history |
 | 2026-12-13 | OAuth primitives | PKCE, AES-256-GCM, GitHub App OAuth helpers | Passed: 15 tests | d2f84ea |
-| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | 17 CI tests pass; live DB migration pending | See commit history |
+| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | 17 CI tests pass; live DB migration pending | See commit history |\n| 2026-12-13 | OAuth persistence | One-time state/code consumption, PKCE, account linking, refresh rotation, disconnect | New suite pending CI | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [x] MCP transport/status tool and six HTTP tests
 - [x] OAuth provider/crypto primitives; 15 tests passed
 - [~] MySQL models/config and migration; 17 CI tests pass, live MySQL migration pending
-- [ ] Persistent state consumption, GitHub account linking, and token rotation
+- [~] Persistent state/code consumption, PKCE, GitHub account linking, refresh rotation and disconnect primitives; CI pending
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
 - [ ] GitHub tools implemented with least privilege

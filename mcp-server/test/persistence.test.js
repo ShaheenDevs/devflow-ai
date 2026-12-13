@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { Op } from "sequelize";
+import { createOpaqueValue, createPkceChallenge } from "../src/auth/crypto.js";
+import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, connectGithubAccount, rotateGithubCredentials, revokeGithubConnection, decryptGithubCredential } from "../src/auth/persistence.js";
+
+function sequelizeStub() { return { transaction: async (fn) => fn({ LOCK: { UPDATE: "UPDATE" } }) }; }
+function oneTimeModel() {
+  const rows = new Map();
+  return {
+    rows,
+    async create(v) { const row = { id: String(rows.size + 1), ...v }; rows.set(v.stateHash || v.codeHash, row); return row; },
+    async update(v, { where }) {
+      const key = where.stateHash || where.codeHash; const row = rows.get(key); const gt = where.expiresAt?.[Op.gt];
+      if (!row || row.consumedAt !== null || (where.flow && row.flow !== where.flow) || (where.clientId && row.clientId !== where.clientId) || (where.redirectUri && row.redirectUri !== where.redirectUri) || (where.resource && row.resource !== where.resource) || (gt && !(row.expiresAt > gt))) return [0];
+      Object.assign(row, v); return [1];
+    },
+    async findOne({ where }) { return rows.get(where.stateHash || where.codeHash) || null; },
+  };
+}
+
+test("first GitHub login state is hash-only, anonymous, expiring and single-use", async () => {
+  const OAuthState = oneTimeModel(); const models = { OAuthState }; const state = createOpaqueValue(); const verifier = createOpaqueValue(48);
+  await createOAuthState({ models, state, codeChallenge: createPkceChallenge(verifier), redirectUri: "https://devflow.example.com/github/callback" });
+  const row = await consumeOAuthState({ models, sequelize: sequelizeStub(), state, flow: "github_login" });
+  assert.equal(row.userId, null); assert.equal(row.flow, "github_login");
+  assert.equal(OAuthState.rows.has(state), false);
+  assert.equal(OAuthState.rows.has(createHash("sha256").update(state).digest("hex")), true);
+  await assert.rejects(consumeOAuthState({ models, state, flow: "github_login" }), /already used/);
+});
+
+test("state cannot be consumed under another flow or after expiry", async () => {
+  const models = { OAuthState: oneTimeModel() }; const state = createOpaqueValue(); const now = new Date("2026-12-13T00:00:00Z");
+  await createOAuthState({ models, state, codeChallenge: "A".repeat(43), redirectUri: "https://devflow.example.com/cb", now });
+  await assert.rejects(consumeOAuthState({ models, state, flow: "mcp_authorize", now }), /invalid, expired/);
+  await assert.rejects(consumeOAuthState({ models, state, flow: "github_login", now: new Date(now.getTime() + 11 * 60_000) }), /invalid, expired/);
+});
+
+test("authorization code binds client, redirect, resource and PKCE and is one-time", async () => {
+  const models = { AuthorizationCode: oneTimeModel() }; const verifier = createOpaqueValue(48);
+  const issued = await issueAuthorizationCode({ models, userId: "user-1", clientId: "client-1", redirectUri: "https://client.example/callback", resource: "https://devflow.example/mcp", codeChallenge: createPkceChallenge(verifier), scopes: ["repo:read"] });
+  const args = { models, sequelize: sequelizeStub(), code: issued.code, clientId: "client-1", redirectUri: "https://client.example/callback", resource: "https://devflow.example/mcp" };
+  assert.deepEqual(await consumeAuthorizationCode({ ...args, codeVerifier: verifier }), { userId: "user-1", clientId: "client-1", resource: "https://devflow.example/mcp", scopes: ["repo:read"] });
+  await assert.rejects(consumeAuthorizationCode({ ...args, codeVerifier: verifier }), /already used/);
+});
+
+test("failed PKCE burns authorization code", async () => {
+  const models = { AuthorizationCode: oneTimeModel() }; const verifier = createOpaqueValue(48);
+  const issued = await issueAuthorizationCode({ models, userId: "u", clientId: "c", redirectUri: "https://client.example/cb", resource: "https://devflow.example/mcp", codeChallenge: createPkceChallenge(verifier) });
+  const args = { models, sequelize: sequelizeStub(), code: issued.code, clientId: "c", redirectUri: "https://client.example/cb", resource: "https://devflow.example/mcp" };
+  await assert.rejects(consumeAuthorizationCode({ ...args, codeVerifier: createOpaqueValue(48) }), /PKCE verification failed/);
+  await assert.rejects(consumeAuthorizationCode({ ...args, codeVerifier: verifier }), /already used/);
+});
+
+test("GitHub credentials are encrypted and account identities are separated", async () => {
+  const key = randomBytes(32).toString("base64"); const users = new Map(); const connections = new Map();
+  const models = {
+    User: { async findOrCreate({ where, defaults }) { let u = users.get(where.githubUserId); if (!u) { u = { id: "u" + (users.size + 1), ...defaults, update: async (v) => Object.assign(u, v) }; users.set(where.githubUserId, u); } return [u, false]; } },
+    GithubConnection: {
+      async findOne({ where }) { return [...connections.values()].find(c => c.userId === where[Op.or][0].userId || c.githubUserId === where[Op.or][1].githubUserId) || null; },
+      async create(v) { const c = { id: "c" + (connections.size + 1), ...v, update: async (n) => Object.assign(c, n) }; connections.set(c.id, c); return c; },
+    },
+  };
+  const a = await connectGithubAccount({ models, githubUser: { id: 11, login: "alice" }, token: { accessToken: "ghu_a", refreshToken: "ghr_a" }, encryptionKey: key });
+  const b = await connectGithubAccount({ models, githubUser: { id: 22, login: "bob" }, token: { accessToken: "ghu_b" }, encryptionKey: key });
+  assert.notEqual(a.userId, b.userId);
+  const stored = connections.get(a.connectionId);
+  assert.equal(decryptGithubCredential(stored.encryptedAccessToken, key), "ghu_a");
+  assert.equal(decryptGithubCredential(stored.encryptedRefreshToken, key), "ghr_a");
+});
+
+test("refresh rotation rejects replay and disconnect erases stored secrets", async () => {
+  const key = randomBytes(32).toString("base64"); const row = { userId: "u", revokedAt: null, encryptedRefreshToken: "old", encryptedAccessToken: "old" };
+  const models = { GithubConnection: { async update(values, { where }) { if (row.userId !== where.userId || row.revokedAt !== where.revokedAt || row.encryptedRefreshToken !== where.encryptedRefreshToken) return [0]; Object.assign(row, values); return [1]; } } };
+  await rotateGithubCredentials({ models, userId: "u", previousEncryptedRefreshToken: "old", token: { accessToken: "new-a", refreshToken: "new-r" }, encryptionKey: key });
+  assert.equal(decryptGithubCredential(row.encryptedAccessToken, key), "new-a");
+  await assert.rejects(rotateGithubCredentials({ models, userId: "u", previousEncryptedRefreshToken: "old", token: { accessToken: "replay" }, encryptionKey: key }), /changed or were revoked/);
+  assert.equal(await revokeGithubConnection({ models, userId: "u" }), true);
+  assert.equal(row.encryptedAccessToken, null); assert.equal(row.encryptedRefreshToken, null);
+});
