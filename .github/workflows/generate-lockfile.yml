@@ -1,0 +1,44 @@
+name: Generate npm lockfile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-lockfile.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: npm-lockfile-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate lockfile without installing lifecycle scripts
+        working-directory: mcp-server
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Publish lockfile on an isolated automation branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="automation/npm-lockfile-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add mcp-server/package-lock.json
+          git diff --cached --quiet && {
+            echo "No lockfile changes were generated."
+            exit 1
+          }
+          git commit -m "build(deps): add reproducible npm lockfile"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"

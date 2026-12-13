@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI now runs a high-severity npm dependency audit. The first MySQL 8 run exposed and identified a foreign-key/index migration defect; its fix is committed for re-verification. Real GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -21,13 +21,14 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Per-user GitHub repository/file/directory/branch/PR reads | ☒ Implemented and CI-tested |
 | Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
 | Link multiple GitHub identities to one DevFlow user | ☒ Implemented |
-| List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |
-| Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested (50/50) |
-| Sequelize migration up/down behavior tests | ☒ Implemented and CI-tested (54/54); live MySQL pending |
+| List linked accounts and select primary repository identity | ☒ Implemented and CI-tested |
+| Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested |
+| Sequelize migration up/down behavior tests | ☒ Implemented and CI-tested |
+| MySQL 8 migration, schema constraints and complete rollback | ☒ Passed CI run 49153705938 |
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
-| MySQL/Sequelize migration and rollback | [~] MySQL foreign-key/index compatibility fix added; CI rerun pending |
+| npm package lockfile | [~] Automated generation workflow added; lockfile PR pending |
 | Flutter and Node templates | ☐ Pending |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
@@ -39,12 +40,16 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | MCP baseline and OAuth | ☒ | CI passed |
 | GitHub browser OAuth | ☒ | Mocked-provider CI passed |
 | MCP OAuth 2.1 | ☒ | 32/32 baseline tests passed |
-| GitHub repository reads and approval-gated writes | ☒ | 41/41 CI tests passed |
-| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |
-| GitHub connection management | ☒ | 47/47 CI tests passed |
+| GitHub repository reads and approval-gated writes | ☒ | CI tests passed |
+| Account linking and browser-session lifecycle | ☒ | CI tests passed |
+| GitHub connection management | ☒ | CI tests passed |
 | Migration command reliability | ☒ | CI passed on commit 8a15280 |
-| Dependency security gate | ☒ | npm audit, syntax and unit tests passed ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560)) |
-| Production integration | [~] | Environment not configured |
+| Dependency security gate | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) |
+| MySQL 8 migrations and full rollback | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) |
+| Reproducible npm dependency installation | [~] | Lockfile generation workflow queued |
+| OAuth database concurrency tests | ☐ | Pending |
+| Flutter and Node templates | ☐ | Pending |
+| Live GitHub App integration | [!] | Requires configured app permissions and test account |
 
 ## D. Completed Work
 - Per-user repository reads: repositories, metadata, files, directories, branches and PRs.
@@ -56,15 +61,15 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - The original GitHub identity remains primary by default. github_list_connections lists linked identities; github_set_primary_connection selects the account used by repository automation, with github:write and explicit approval.
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 - Sequelize CLI migration scripts explicitly target mcp-server/src/db/migrations and provide a migration-status command; database credentials must be present in the process environment.
-- CI audits the complete npm dependency tree with `npm audit --audit-level=high`, checks JavaScript syntax and runs unit tests, then applies the full schema to an isolated MySQL 8 service, checks uniqueness, foreign-key support indexes and cascade constraints, and rolls every migration back. The initial live run identified a MySQL rule preventing removal of an index used by a foreign key; the migration now replaces the constraint and supporting index safely before retry.
+- CI runs syntax checks, unit/mocked tests, npm audit and a MySQL 8 service integration suite. The integration suite applies all migrations, verifies schema/index/foreign-key behavior and identity/session constraints, then rolls all migrations back and confirms application tables are removed. The first live run exposed a foreign-key/index incompatibility; the migration was corrected and the full MySQL 8 suite subsequently passed.
 
 ## E. Pending Work
-1. Verify the corrected MySQL migration and rollback on CI; then add deeper real-database transaction/concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
-2. Add a committed npm lockfile and automated dependency update policy; current CI audits the resolved dependency tree.
-3. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
-4. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-5. Add distributed rate-limit storage and operational monitoring.
-6. Build Flutter/backend templates from verified reference patterns.
+1. Commit the generated npm lockfile and establish reproducible clean installs.
+2. Add real-database concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
+3. Build Flutter/backend templates from verified reference patterns.
+4. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
+5. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
+6. Add distributed rate-limit storage and operational monitoring.
 7. Complete public package validation and OpenAI submission.
 
 ## F. API and Tool Documentation
@@ -94,16 +99,16 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 
 ## H. Installation and Setup
 - Requires Node.js 20+ and MySQL 8+ for authenticated features.
-- In mcp-server: npm install, npm audit --audit-level=high, npm test, configure DB environment variables, npm run db:migrate:status, npm run db:migrate, npm start.
+- In mcp-server: npm ci, npm audit --audit-level=high, npm test, npm run test:db, configure DB environment variables, npm run db:migrate:status, npm run db:migrate, npm start.
 - Configure GitHub App Client ID/secret/callback, token encryption key, session signing key, database and canonical PUBLIC_BASE_URL.
 - Configure GitHub App repository Contents read/write and Pull requests read/write permissions. GitHub remains authoritative for the connected user's repository permissions.
 - Never commit production secrets or paste them into chat.
 
 ## I. Known Issues and Limitations
-- The initial MySQL 8 run found a foreign-key/index migration incompatibility; the corrective migration is pending CI verification. Production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
+- MySQL 8 migration and complete rollback passed CI, but production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
-- CI currently resolves npm dependencies without a committed package-lock.json; the audit checks the resolved tree for each run but exact dependency reproducibility is still pending.
+- A committed package-lock.json is not yet present. A temporary, narrowly-triggered workflow is generating it on an isolated automation branch; use npm ci after it is merged.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
 - No production deployment, external security audit or public listing has occurred.
 
@@ -112,13 +117,15 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 |---|---|---|---|---|
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed | Earlier commits |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
-| 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
-| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |
-| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |
-| 2026-12-13 | Security hardening | Rate limits and security audit events | 50/50 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49145856532)) | `56978fc` |
-| 2026-12-13 | Migration safety tests | Migration ordering, schema operations and rollback guard | 54/54 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49146075479)) | `085637a` |
-| 2026-12-13 | Migration command reliability | Explicit Sequelize migration path, status command and regression test | CI passed ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149260090)) | `8a15280` |
-| 2026-12-13 | Dependency security gate | npm audit and full source/test syntax check in CI | Passed ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560)) | `be1cba5` |
+| 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | CI tests passed | Earlier commit |
+| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | CI tests passed | `2851334` |
+| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | CI tests passed | `8d0b4dc` |
+| 2026-12-13 | Security hardening | Rate limits and security audit events | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49145856532) | `56978fc` |
+| 2026-12-13 | Migration safety tests | Migration ordering, schema operations and rollback guard | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49146075479) | `085637a` |
+| 2026-12-13 | Migration command reliability | Explicit Sequelize migration path, status command and regression test | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149260090) | `8a15280` |
+| 2026-12-13 | Dependency security gate | npm audit and source/test syntax check | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) | `be1cba5` |
+| 2026-12-14 | MySQL 8 migration and rollback | Fixed FK/index migration ordering; added live MySQL schema, uniqueness, cascade and full rollback checks | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) | `359f3c3` |
+| 2026-12-14 | Reproducible dependencies | Added one-time lockfile generation workflow; isolated automation branch/PR follows | Pending | Current |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -127,8 +134,11 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] Read-only repository/file/branch/PR tools
 - [x] Approval-gated branch, file-commit and PR tools
 - [x] GitHub identity linking and browser-session revocation
-- [ ] Live MySQL migration/integration and rollback
+- [x] MySQL 8 migration and complete rollback CI
 - [x] Secondary GitHub connection listing and primary selection
+- [ ] Reproducible npm lockfile and clean npm ci
+- [ ] OAuth concurrency integration tests
+- [ ] Flutter and Node.js templates
 - [ ] Live GitHub App read/write permission verification
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
 - [ ] Security/privacy review and public submission
