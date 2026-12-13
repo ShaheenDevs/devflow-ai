@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { DataTypes } from "sequelize";
 const require=createRequire(import.meta.url);
+const packageJson=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
 const migrations=[
  require("../src/db/migrations/20261213000000-create-oauth-schema.cjs"),
  require("../src/db/migrations/20261213010000-add-encrypted-pkce-verifier.cjs"),
@@ -21,6 +23,12 @@ function queryInterface({duplicates=[]}={}){
   async showIndex(table){calls.push(["showIndex",table]);return[{name:"github_connections_user_id_unique",unique:true,fields:[{attribute:"user_id"}]},{name:"github_connections_github_user_id_unique",unique:true,fields:[{attribute:"github_user_id"}]}];}
  };
 }
+test("Sequelize CLI scripts target the committed migration directory",()=>{
+ for(const script of ["db:migrate","db:migrate:status","db:migrate:undo"]){
+  assert.match(packageJson.scripts[script],/--config config\/config\.cjs/);
+  assert.match(packageJson.scripts[script],/--migrations-path src\/db\/migrations/);
+ }
+});
 test("OAuth schema migrations create required tables and add PKCE/session columns in order",async()=>{
  const qi=queryInterface(),S={DataTypes};
  await migrations[0].up(qi,S);

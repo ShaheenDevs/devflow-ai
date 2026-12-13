@@ -24,6 +24,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |
 | Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested (50/50) |
 | Sequelize migration up/down behavior tests | ☒ Implemented and CI-tested (54/54); live MySQL pending |
+| Explicit Sequelize CLI migration path and status command | ☒ Added; CI verification pending |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
@@ -49,8 +50,9 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - github_create_pull_request opens a PR from a DevFlow feature branch; it never merges.
 - Write tools require github:write, explicit approval input and MCP destructive-write annotations.
 - A DevFlow user can link additional GitHub identities through POST /auth/github/link. OAuth state binds the link attempt to the existing DevFlow user; an identity already linked to another user is rejected.
-- The original GitHub identity remains primary by default. `github_list_connections` lists linked identities; `github_set_primary_connection` selects the account used by repository automation, with `github:write` and explicit approval.
+- The original GitHub identity remains primary by default. github_list_connections lists linked identities; github_set_primary_connection selects the account used by repository automation, with github:write and explicit approval.
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
+- Sequelize CLI migration scripts explicitly target mcp-server/src/db/migrations and provide a migration-status command; database credentials must be present in the process environment.
 
 ## E. Pending Work
 1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests (mocked migration coverage is in CI).
@@ -87,7 +89,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 
 ## H. Installation and Setup
 - Requires Node.js 20+ and MySQL 8+ for authenticated features.
-- In mcp-server: npm install, npm test, configure .env, npm run db:migrate, npm start.
+- In mcp-server: npm install, npm test, configure DB environment variables, npm run db:migrate:status, npm run db:migrate, npm start.
 - Configure GitHub App Client ID/secret/callback, token encryption key, session signing key, database and canonical PUBLIC_BASE_URL.
 - Configure GitHub App repository Contents read/write and Pull requests read/write permissions. GitHub remains authoritative for the connected user's repository permissions.
 - Never commit production secrets or paste them into chat.
@@ -101,7 +103,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 
 ## J. Development History
 | Date | Milestone | Work | Verification | Commit |
-|---|---|---|---|
+|---|---|---|---|---|
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed | Earlier commits |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
 | 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
@@ -109,6 +111,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |
 | 2026-12-13 | Security hardening | Rate limits and security audit events | 50/50 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49145856532)) | `56978fc` |
 | 2026-12-13 | Migration safety tests | Migration ordering, schema operations and rollback guard | 54/54 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49146075479)) | `085637a` |
+| 2026-12-13 | Migration command reliability | Explicit Sequelize migration path, status command, documentation and script regression test | CI pending | Pending |
 
 ## Release Checklist
 - [x] Owner standards and reference audit

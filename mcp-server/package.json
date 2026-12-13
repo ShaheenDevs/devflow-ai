@@ -9,8 +9,9 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "test": "node --test",
-    "db:migrate": "sequelize-cli db:migrate --config config/config.cjs",
-    "db:migrate:undo": "sequelize-cli db:migrate:undo --config config/config.cjs"
+    "db:migrate": "sequelize-cli db:migrate --config config/config.cjs --migrations-path src/db/migrations",
+    "db:migrate:status": "sequelize-cli db:migrate:status --config config/config.cjs --migrations-path src/db/migrations",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo --config config/config.cjs --migrations-path src/db/migrations"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
