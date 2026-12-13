@@ -27,7 +27,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
-| MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
+| MySQL/Sequelize migration and rollback | [~] MySQL 8 CI integration added; first run pending |
 | Flutter and Node templates | ☐ Pending |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
@@ -100,7 +100,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - Never commit production secrets or paste them into chat.
 
 ## I. Known Issues and Limitations
-- Real MySQL 8 migration, schema constraints and rollback are exercised in CI; production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
+- Real MySQL 8 migration, schema constraints and rollback CI verification is pending; production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
 - CI currently resolves npm dependencies without a committed package-lock.json; the audit checks the resolved tree for each run but exact dependency reproducibility is still pending.
