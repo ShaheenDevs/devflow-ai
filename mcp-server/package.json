@@ -4,18 +4,23 @@
   "private": true,
   "type": "module",
   "description": "DevFlow AI remote MCP server",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:migrate": "sequelize-cli db:migrate --config config/config.cjs",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo --config config/config.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "express": "^5.1.0",
+    "mysql2": "^3.15.3",
+    "sequelize": "^6.37.7",
     "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "sequelize-cli": "^6.6.3"
   }
 }
