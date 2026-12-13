@@ -29,7 +29,6 @@ test("write tools fail closed when explicit approval is absent",async()=>{
  let called=0;
  const api={async createPullRequest(){called++;}};
  const tools=register({identity:{userId:"user-a",scopes:["github:write"]}},api);
- const result=await tools.call("github_create_pull_request",{repository:"alice/repo",branchName:"feature",baseBranch:"main",title:"Feature"});
- assert.equal(result.isError,true);
+ assert.throws(()=>tools.call("github_create_pull_request",{repository:"alice/repo",branchName:"feature",baseBranch:"main",title:"Feature"}));
  assert.equal(called,0);
 });
