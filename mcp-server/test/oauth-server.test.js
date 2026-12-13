@@ -47,9 +47,13 @@ test("OAuth authorization consent, issuer response, PKCE token exchange and audi
  assert.equal(approved.status,302);const callback=new URL(approved.headers.get("location"));assert.equal(callback.searchParams.get("state"),state);assert.equal(callback.searchParams.get("iss"),f.env.PUBLIC_BASE_URL);
  const code=callback.searchParams.get("code");
  const token=await fetch(base+"/oauth/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,client_id:f.clientId,redirect_uri:f.redirect,code_verifier:verifier,resource:f.env.MCP_RESOURCE_URL})});
- assert.equal(token.status,200);const body=await token.json();assert.equal(body.token_type,"Bearer");assert.equal(body.scope,"github:read");assert.ok(body.access_token);\n const protectedResponse=await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}});assert.equal(protectedResponse.status,200);assert.equal((await protectedResponse.json()).userId,"user-1");\n const missing=await fetch(base+"/protected");assert.equal(missing.status,401);assert.match(missing.headers.get("www-authenticate"),/resource_metadata/);
+ assert.equal(token.status,200);const body=await token.json();assert.equal(body.token_type,"Bearer");assert.equal(body.scope,"github:read");assert.ok(body.access_token);
+ const protectedResponse=await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}});assert.equal(protectedResponse.status,200);assert.equal((await protectedResponse.json()).userId,"user-1");
+ const missing=await fetch(base+"/protected");assert.equal(missing.status,401);assert.match(missing.headers.get("www-authenticate"),/resource_metadata/);
  const replay=await fetch(base+"/oauth/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,client_id:f.clientId,redirect_uri:f.redirect,code_verifier:verifier,resource:f.env.MCP_RESOURCE_URL})});
- assert.equal(replay.status,400);\n const revoke=await fetch(base+"/oauth/revoke",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token:body.access_token})});assert.equal(revoke.status,200);\n assert.equal((await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}})).status,401);
+ assert.equal(replay.status,400);
+ const revoke=await fetch(base+"/oauth/revoke",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token:body.access_token})});assert.equal(revoke.status,200);
+ assert.equal((await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}})).status,401);
 });
 test("OAuth rejects missing browser session, bad CSRF, wrong resource, untrusted client and unsupported scopes",async t=>{
  const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),params=new URLSearchParams({response_type:"code",client_id:f.clientId,redirect_uri:f.redirect,scope:"github:write",state:"state",code_challenge:createPkceChallenge(verifier),code_challenge_method:"S256",resource:f.env.MCP_RESOURCE_URL});
