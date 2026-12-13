@@ -21,8 +21,8 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
       const status = {
         service: "devflow-ai",
         version: "0.4.0",
-        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: githubApi ? "read_only_available" : "not_configured" },
-        notice: "Repository tools are read-only and use the authenticated developer's own GitHub connection."
+        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: githubApi ? "repository_tools_available" : "not_configured" },
+        notice: "Repository reads and approval-gated writes use the authenticated developer's own GitHub connection; write operations require github:write and GitHub App permissions."
       };
       return { content: [{ type: "text", text: JSON.stringify(status, null, 2) }], structuredContent: status };
     }
