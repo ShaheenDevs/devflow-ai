@@ -8,7 +8,7 @@ function allowedHostnames() {
 }
 
 function requestHostname(hostHeader) {
-  if (!hostHeader || /[\s/@\\]/.test(hostHeader)) return null;
+  if (!hostHeader || /[^A-Za-z0-9.:\x5b\x5d-]/.test(hostHeader)) return null;
   try {
     return new URL("http://" + hostHeader).hostname.toLowerCase().replace(/^\[|\]$/g, "");
   } catch {
