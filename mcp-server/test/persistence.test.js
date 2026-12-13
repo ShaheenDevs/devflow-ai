@@ -127,6 +127,8 @@ test("a second GitHub identity can be linked to the same DevFlow user but not st
   const linked=await linkGithubAccount({models,userId:owner.userId,githubUser:{id:202,login:"secondary"},token:{accessToken:"token-2"},encryptionKey:key});
   assert.equal(linked.userId,owner.userId);
   assert.equal(connections.size,2);
+  assert.equal(connections.get(owner.connectionId).isPrimary,true);
+  assert.equal(connections.get(linked.connectionId).isPrimary,false);
   await assert.rejects(linkGithubAccount({models,userId:"another-user",githubUser:{id:202,login:"secondary"},token:{accessToken:"token-3"},encryptionKey:key}),/not found/);
   const other=await connectGithubAccount({models,githubUser:{id:303,login:"other"},token:{accessToken:"token-4"},encryptionKey:key});
   await assert.rejects(linkGithubAccount({models,userId:other.userId,githubUser:{id:202,login:"secondary"},token:{accessToken:"token-5"},encryptionKey:key}),/already linked/);
