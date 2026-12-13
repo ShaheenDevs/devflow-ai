@@ -95,12 +95,12 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - No production deployment, external security audit or public listing has occurred.
 
 ## J. Development History
-| Date | Milestone | Work | Verification |
+| Date | Milestone | Work | Verification | Commit |
 |---|---|---|---|
-| 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed |
-| 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests |
-| 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests |
-| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests |
+| 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed | Earlier commits |
+| 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
+| 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
+| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
