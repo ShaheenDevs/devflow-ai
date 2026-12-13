@@ -9,6 +9,7 @@ function fixture({ expiresAt = null, refreshToken = null, revokedAt = null } = {
   const row = {
     userId: "user-a",
     isPrimary: true,
+    isPrimary: true,
     encryptedAccessToken: encryptSecret("user-a-token", key),
     encryptedRefreshToken: refreshToken ? encryptSecret(refreshToken, key) : null,
     accessTokenExpiresAt: expiresAt,
@@ -20,6 +21,7 @@ function fixture({ expiresAt = null, refreshToken = null, revokedAt = null } = {
       async findOne({ where }) {
         assert.equal(where.userId, "user-a");
         assert.equal(where.revokedAt, null);
+        assert.equal(where.isPrimary, true);
         assert.equal(where.isPrimary, true);
         return revokedAt ? null : row;
       },
@@ -145,4 +147,25 @@ test("write workflow blocks invalid feature names, path traversal and oversized 
   await assert.rejects(api.commitFiles({userId:"user-a",repository:"alice/repo",branchName:"feature",expectedHeadSha:"a".repeat(40),message:"bad",changes:[{path:"../secret",content:"x"}],approval:"APPROVE"}),/path is invalid/);
   await assert.rejects(api.commitFiles({userId:"user-a",repository:"alice/repo",branchName:"feature",expectedHeadSha:"a".repeat(40),message:"big",changes:[{path:"large.txt",content:"x".repeat(131073)}],approval:"APPROVE"}),/128 KB/);
   assert.equal(f.calls.length,0);
+});
+
+
+test("linked GitHub accounts can be listed and primary selection is scoped to the authenticated DevFlow user", async () => {
+  const rows=[
+    {id:"11111111-1111-4111-8111-111111111111",userId:"user-a",githubUserId:"10",githubLogin:"alice",avatarUrl:null,isPrimary:true,connectedAt:new Date(),revokedAt:null,update:async v=>Object.assign(rows[0],v)},
+    {id:"22222222-2222-4222-8222-222222222222",userId:"user-a",githubUserId:"20",githubLogin:"alice-work",avatarUrl:null,isPrimary:false,connectedAt:new Date(),revokedAt:null,update:async v=>Object.assign(rows[1],v)},
+    {id:"33333333-3333-4333-8333-333333333333",userId:"user-b",githubUserId:"30",githubLogin:"bob",avatarUrl:null,isPrimary:true,connectedAt:new Date(),revokedAt:null,update:async v=>Object.assign(rows[2],v)}
+  ];
+  const models={User:{async findByPk(id){return id==="user-a"?{id}:null}},GithubConnection:{
+    async findAll({where}){return rows.filter(r=>r.userId===where.userId)},
+    async findOne({where}){return rows.find(r=>r.id===where.id&&r.userId===where.userId&&r.revokedAt===null)||null},
+    async update(values,{where}){for(const row of rows)if(row.userId===where.userId)Object.assign(row,values);return[rows.filter(r=>r.userId===where.userId).length]}
+  }};
+  const api=createGithubApi({models,encryptionKey:key,fetchImpl:async()=>({ok:true,status:200,json:async()=>({})})});
+  const listed=await api.listConnections({userId:"user-a"});
+  assert.equal(listed.connections.length,2);assert.equal(listed.connections.find(c=>c.isPrimary).login,"alice");
+  await assert.rejects(api.setPrimaryConnection({userId:"user-a",connectionId:rows[1].id}),/Explicit approval/);
+  await api.setPrimaryConnection({userId:"user-a",connectionId:rows[1].id,approval:"APPROVE"});
+  assert.equal(rows[1].isPrimary,true);assert.equal(rows[0].isPrimary,false);assert.equal(rows[2].isPrimary,true);
+  await assert.rejects(api.setPrimaryConnection({userId:"user-a",connectionId:rows[2].id,approval:"APPROVE"}),/does not belong/);
 });

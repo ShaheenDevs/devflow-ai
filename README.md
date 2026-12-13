@@ -20,7 +20,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | MCP OAuth 2.1, CIMD, metadata, consent, PKCE and token/revoke | ☒ Implemented; live ChatGPT validation pending |
 | Per-user GitHub repository/file/directory/branch/PR reads | ☒ Implemented and CI-tested |
 | Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
-| Link multiple GitHub identities to one DevFlow user | ☒ Implemented; secondary account selection for repo tools pending |
+| Link multiple GitHub identities to one DevFlow user | ☒ Implemented |\n| List linked accounts and select primary repository identity | ☒ Implemented; CI verification pending |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
@@ -45,12 +45,12 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - github_create_pull_request opens a PR from a DevFlow feature branch; it never merges.
 - Write tools require github:write, explicit approval input and MCP destructive-write annotations.
 - A DevFlow user can link additional GitHub identities through POST /auth/github/link. OAuth state binds the link attempt to the existing DevFlow user; an identity already linked to another user is rejected.
-- The original GitHub identity remains the primary repository automation connection. Secondary linked identities can authenticate the same DevFlow user, but selecting/promoting a secondary connection for repository tools is not yet exposed.
+- The original GitHub identity remains primary by default. `github_list_connections` lists linked identities; `github_set_primary_connection` selects the account used by repository automation, with `github:write` and explicit approval.
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 
 ## E. Pending Work
 1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
-2. Add a secure UI/API to list linked GitHub identities and promote a selected connection for repository automation.
+2. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
 3. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
 4. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
 5. Add audit events, rate limits, monitoring and dependency/security review.
@@ -73,7 +73,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | github_list_pull_requests / github_get_pull_request | github:read | PR metadata |
 | github_create_branch | github:write + approval | Create feature branch from reviewed SHA |
 | github_commit_files | github:write + approval | Bounded file changes to feature branch |
-| github_create_pull_request | github:write + approval | Open PR; never merge |
+| github_create_pull_request | github:write + approval | Open PR; never merge |\n| github_list_connections | github:read | List linked GitHub identities |\n| github_set_primary_connection | github:write + approval | Select repository automation identity |
 
 OAuth endpoints include protected-resource metadata, authorization-server metadata, /oauth/authorize, /oauth/token and /oauth/revoke. mcp.json remains auth:none until a stable production HTTPS origin is selected.
 
@@ -89,7 +89,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 
 ## I. Known Issues and Limitations
 - Live MySQL migration/rollback, real GitHub App login/write permissions and live ChatGPT CIMD are unverified.
-- Secondary GitHub identities are linked to the DevFlow user but repository tools continue using the explicitly marked primary connection until account selection/promotion is implemented.
+- Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
 - No production deployment, external security audit or public listing has occurred.
@@ -100,7 +100,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed | Earlier commits |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
 | 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
-| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |
+| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |\n| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | CI verification pending | Next commit |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -110,7 +110,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] Approval-gated branch, file-commit and PR tools
 - [x] GitHub identity linking and browser-session revocation
 - [ ] Live MySQL migration/integration and rollback
-- [ ] Secondary GitHub connection selection/promotion
+- [x] Secondary GitHub connection listing and primary selection
 - [ ] Live GitHub App read/write permission verification
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
 - [ ] Security/privacy review and public submission

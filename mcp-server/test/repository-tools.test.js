@@ -33,3 +33,20 @@ test("write tools fail closed when explicit approval is absent",async()=>{
  assert.throws(()=>tools.call("github_create_pull_request",{repository:"alice/repo",branchName:"feature",baseBranch:"main",title:"Feature"}));
  assert.equal(called,0);
 });
+
+
+test("connection management tools require read/write scopes and explicit primary-change approval",async()=>{
+ let selected=null;
+ const api={
+  async listConnections({userId}){return{connections:[{id:"c1",login:"alice",isPrimary:true}],userId}},
+  async setPrimaryConnection(args){if(args.approval!=="APPROVE")throw new Error("approval required");selected=args.connectionId;return{connectionId:selected,isPrimary:true}}
+ };
+ const read=register({identity:{userId:"user-a",scopes:["github:read"]}},api);
+ const listing=await read.call("github_list_connections",{});
+ assert.equal(listing.structuredContent.connections[0].login,"alice");
+ const noWrite=await read.call("github_set_primary_connection",{connectionId:"11111111-1111-4111-8111-111111111111",approval:"APPROVE"});
+ assert.equal(noWrite.isError,true);assert.equal(selected,null);
+ const write=register({identity:{userId:"user-a",scopes:["github:write"]}},api);
+ const changed=await write.call("github_set_primary_connection",{connectionId:"11111111-1111-4111-8111-111111111111",approval:"APPROVE"});
+ assert.equal(changed.structuredContent.isPrimary,true);assert.equal(selected,"11111111-1111-4111-8111-111111111111");
+});

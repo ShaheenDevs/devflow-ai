@@ -12,6 +12,25 @@ export function createGithubApi({models,sequelize=null,encryptionKey,fetchImpl=g
  async function request(userId,pathname,query={},options={}){const token=await credentialFor(userId);const url=new URL(API+pathname);for(const[key,value]of Object.entries(query))if(value!==undefined&&value!==null)url.searchParams.set(key,String(value));let response;try{response=await fetchImpl(url,{method:options.method||"GET",headers:{accept:"application/vnd.github+json",authorization:"Bearer "+token,"x-github-api-version":API_VERSION,...(options.body?{"content-type":"application/json"}:{})},...(options.body?{body:JSON.stringify(options.body)}:{}),signal:AbortSignal.timeout(12000)});}catch{throw new Error("GitHub could not be reached. Retry the request.");}if(response.status===404)throw new Error("The GitHub resource was not found or is not accessible to this account.");if(response.status===401)throw new Error("GitHub authorization is no longer valid. Reconnect your GitHub account.");if(response.status===403){if(response.headers?.get?.("x-ratelimit-remaining")==="0")throw new Error("GitHub API rate limit reached. Retry after the rate-limit reset.");throw new Error("GitHub denied this request. Check repository access and token permissions.");}if(response.status===429)throw new Error("GitHub API rate limit reached. Retry later.");if(response.status===422)throw new Error("GitHub rejected this change because the branch or resource may already exist or the request conflicts.");if(!response.ok)throw new Error("GitHub API request failed with status "+response.status+".");try{return await response.json();}catch{throw new Error("GitHub returned an invalid response.");}}
  async function getBranch(userId,repo,branch){return request(userId,"/repos/"+repo+"/branches/"+encodeURIComponent(branch));}
  return Object.freeze({
+  async listConnections({userId}={}) {
+    if(typeof userId!=="string"||!userId)throw new Error("Authentication is required.");
+    const rows=await models.GithubConnection.findAll({where:{userId},attributes:["id","githubUserId","githubLogin","avatarUrl","isPrimary","connectedAt","revokedAt"],order:[["isPrimary","DESC"],["connectedAt","ASC"]]});
+    return {connections:rows.map(row=>({id:row.id,githubUserId:String(row.githubUserId),login:row.githubLogin||null,avatarUrl:row.avatarUrl||null,isPrimary:Boolean(row.isPrimary),connectedAt:row.connectedAt,revokedAt:row.revokedAt}))};
+  },
+  async setPrimaryConnection({userId,connectionId,approval}={}) {
+    if(typeof userId!=="string"||!userId)throw new Error("Authentication is required.");
+    if(approval!=="APPROVE")throw new Error("Explicit approval is required to change the primary GitHub account.");
+    if(typeof connectionId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connectionId))throw new TypeError("A valid GitHub connection ID is required.");
+    const change=async(transaction)=>{
+      if(models.User){const user=await models.User.findByPk(userId,{transaction,lock:transaction?.LOCK?.UPDATE});if(!user)throw new Error("DevFlow user was not found.");}
+      const target=await models.GithubConnection.findOne({where:{id:connectionId,userId,revokedAt:null},transaction,lock:transaction?.LOCK?.UPDATE});
+      if(!target)throw new Error("The selected active GitHub connection does not belong to this DevFlow user.");
+      await models.GithubConnection.update({isPrimary:false},{where:{userId},transaction});
+      await target.update({isPrimary:true},{transaction});
+      return {connectionId:target.id,githubUserId:String(target.githubUserId),login:target.githubLogin||null,isPrimary:true};
+    };
+    return sequelize?sequelize.transaction(change):change(undefined);
+  },
   async listRepositories({userId,page=1,perPage=30}={}){const p=pageOptions(page,perPage),rows=await request(userId,"/user/repos",{...p,sort:"updated",direction:"desc",affiliation:"owner,collaborator,organization_member"});return{repositories:rows.map(normalizeRepository),page,perPage,hasMore:rows.length===perPage};},
   async getRepository({userId,repository}={}){return normalizeRepository(await request(userId,"/repos/"+safeRepo(repository)));},
   async getFile({userId,repository,path,ref}={}){const repo=safeRepo(repository),filePath=safePath(path);if(ref!==undefined&&(typeof ref!=="string"||!ref.trim()||ref.length>255||/[\u0000-\u001f\u007f]/.test(ref)))throw new TypeError("Git ref is invalid.");const result=await request(userId,"/repos/"+repo+"/contents/"+filePath,{ref});if(Array.isArray(result)||result.type!=="file")throw new Error("The requested path is not a file.");if(result.encoding!=="base64"||typeof result.content!=="string")throw new Error("This file format cannot be decoded as text.");const content=Buffer.from(result.content.replace(/\n/g,""),"base64").toString("utf8");if(Buffer.byteLength(content,"utf8")>512*1024)throw new Error("File is too large to return (maximum 512 KB).");return{repository:repo,path:result.path,name:result.name,sha:result.sha,size:result.size,htmlUrl:result.html_url,content};},

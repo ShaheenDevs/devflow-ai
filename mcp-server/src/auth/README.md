@@ -7,7 +7,7 @@ GitHub browser sign-in, multi-identity linking and server-side browser-session l
 - GET /auth/github/callback verifies GitHub identity. Login resolves an existing linked identity or creates a DevFlow user; a new login receives a persisted browser session.
 - POST /auth/github/link requires an active browser session and CSRF token. The one-time github_link state binds the OAuth callback to the existing DevFlow user.
 - A GitHub identity already linked to another DevFlow user cannot be taken over.
-- Multiple GitHub connections are supported. The original connection remains is_primary; secondary identities can authenticate the same DevFlow user. Repository API account selection/promotion is not yet exposed.
+- Multiple GitHub connections are supported. The original connection remains primary by default. `github_list_connections` lists linked identities and `github_set_primary_connection` promotes one after `github:write` consent and explicit approval.
 
 ## Browser session lifecycle
 - HMAC-SHA256 signed cookie, HttpOnly, SameSite=Lax, Path=/, eight-hour expiry. Production uses the __Host- prefix and Secure.
@@ -26,7 +26,7 @@ When PUBLIC_BASE_URL, database settings and SESSION_SIGNING_KEY are configured, 
 
 ## GitHub credential lifecycle
 - Access and refresh tokens are encrypted with AES-256-GCM using TOKEN_ENCRYPTION_KEY.
-- Repository tools resolve only the is_primary GithubConnection for the validated MCP user. Tool arguments cannot select a user or token.
+- Repository tools resolve only the is_primary GithubConnection for the validated MCP user. Primary selection is changed through a user-scoped API operation; tool arguments cannot select a user or token.
 - Near-expiry credentials are refreshed server-side; refresh-token rotation uses compare-and-swap persistence.
 - Revoking a GitHub connection erases encrypted token values.
 

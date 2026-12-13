@@ -63,7 +63,7 @@ export async function consumeAuthorizationCode({ models, sequelize, code, client
 
 function githubCredentialValues({userId,githubUser,token,encryptionKey,now,isPrimary=false}) {
   return {
-    userId, githubUserId:String(githubUser.id), isPrimary,
+    userId, githubUserId:String(githubUser.id), isPrimary, githubLogin:githubUser.login, avatarUrl:githubUser.avatarUrl||null,
     encryptedAccessToken:encryptSecret(token.accessToken,encryptionKey),
     encryptedRefreshToken:token.refreshToken?encryptSecret(token.refreshToken,encryptionKey):null,
     accessTokenExpiresAt:token.expiresIn?expires(now,token.expiresIn*1000):null,

@@ -19,7 +19,7 @@ Each developer authorizes their own GitHub account separately.
 - First GitHub login creates or resolves a DevFlow identity by its immutable GitHub identity.
 - POST /auth/github/link requires a current DevFlow browser session and CSRF token; its github_link state is bound to that DevFlow user.
 - A GitHub identity cannot be linked to a different DevFlow user if already linked.
-- Multiple GitHub connections are stored per DevFlow user. The original identity is explicitly marked primary; repository API calls continue using that primary connection until account selection/promotion is implemented.
+- Multiple GitHub connections are stored per DevFlow user. `github_list_connections` lists linked identities and `github_set_primary_connection` promotes a user-owned active identity with `github:write` consent and explicit approval. Repository calls always use the primary connection.
 - GitHub tokens are encrypted and refresh tokens rotate with compare-and-swap persistence.
 
 ## 3. Browser sessions

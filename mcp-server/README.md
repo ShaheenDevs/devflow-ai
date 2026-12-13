@@ -14,14 +14,14 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 - GitHub browser login and linking via POST /auth/github/link.
 - Current-session logout and revoke-all via POST /auth/logout and POST /auth/logout/all; both enforce CSRF.
 - Persisted browser sessions store only SHA-256 session ID hashes; OAuth consent checks active server-side session state.
-- Multiple GitHub identities per DevFlow user, with the original identity retained as primary for repository API calls.
+- Multiple GitHub identities per DevFlow user, with `github_list_connections` and approval-gated `github_set_primary_connection` for account selection.
 - Read-only GitHub repository, file, directory, branch and PR tools.
 - Approval-gated github_create_branch, github_commit_files and github_create_pull_request. Writes are restricted to devflow/<slug> feature branches, use expected SHAs and non-force ref updates, and never merge PRs.
-- Every repository operation uses the authenticated DevFlow user's primary encrypted GitHub credential; near-expiry credentials are refreshed and rotated atomically.
+- Every repository operation uses the authenticated DevFlow user's selected primary encrypted GitHub credential; near-expiry credentials are refreshed and rotated atomically.
 - Write tools require github:write plus GitHub App repository Contents read/write and Pull requests read/write permissions.
 
 ## Explicit limitations
-- Secondary linked GitHub account selection/promotion for repository automation is not exposed yet.
+- Live MySQL migration/rollback and real GitHub App permission tests remain pending.
 - Browser logout does not revoke existing MCP OAuth bearer tokens; those are revoked through /oauth/revoke or expire after one hour.
 - Production HTTPS hostname and OAuth manifest endpoints are not configured; mcp.json remains a placeholder with auth:none.
 - Live MySQL migration/rollback, real GitHub App permissions and live ChatGPT CIMD have not been verified.
