@@ -119,6 +119,13 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
     assert.equal(Number(remainingConnections[0].count), 0, "GitHub connections cascade on user deletion");
     assert.equal(Number(remainingSessions[0].count), 0, "browser sessions cascade on user deletion");
   } finally {
+    if (migrated) {
+      // The integration fixture intentionally creates multiple linked identities.
+      // Remove fixture rows after the cascade assertions so the guarded rollback
+      // can safely restore the historical one-connection-per-user constraint.
+      await sequelize.query("DELETE FROM github_connections");
+      await sequelize.query("DELETE FROM users");
+    }
     await sequelize.close();
     if (migrated) {
       runMigration("db:migrate:undo:all");
