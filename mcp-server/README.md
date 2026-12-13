@@ -28,4 +28,4 @@ DevFlow AI's remote MCP service uses Node.js, Express 5, and the split MCP TypeS
 - Do not deploy as a production GitHub integration until OAuth, token isolation, authorization, security tests, and HTTPS hosting are complete.
 
 ## Tests
-Run npm test. The test suite covers health status, Host-header and malformed-header rejection, unsupported HTTP methods, oversized request bodies, and malformed JSON. GitHub Actions runs syntax checks and the test suite on pushes and pull requests. Check CI for the actual result; authored tests are not equivalent to passing tests.
+Run npm test. The test suite covers health status, Host-header and malformed-header rejection, unsupported HTTP methods, oversized request bodies, and malformed JSON. GitHub Actions passed on Node.js 22. The successful run executed syntax checks and all six tests on the current test suite.

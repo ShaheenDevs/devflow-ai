@@ -32,7 +32,7 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | Encrypted per-user credential storage | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
-| CI syntax and HTTP tests | [~] Workflow queued; first result pending |
+| CI syntax and HTTP tests | ☒ First run passed (Node 22; six tests) |
 | Host-header allowlist and HTTP timeouts | [~] Implemented; CI verification pending |
 | Production HTTPS hosting | [!] Domain/provider selection required |
 | Public submission | ☐ Pending |
@@ -47,13 +47,13 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | Reference audit | ☒ | Stacked bootstrap/router/services/tests; backend routes/auth/models/migrations | Static source review |
 | MCP baseline | [~] | Stateless HTTP, status tool, health and error handling | Tests pending |
 | OAuth design | ☒ | MCP and GitHub flows, token isolation, storage, security tests | Design review |
-| CI and host security | [~] | Node 22 checks, HTTP tests, Host-header allowlist | Workflow queued |
+| CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | First workflow passed |
 
 ## D. Completed Work
 
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
 - Added stateless Streamable HTTP at POST /mcp, public read-only devflow_status, health endpoint, body limit, safe errors, and shutdown handling.
-- Added tests for health, valid/malformed Host-header rejection, unsupported methods, oversized payloads, and malformed JSON. Added bounded HTTP server timeouts.
+- Added six passing tests for health, valid/malformed Host-header rejection, unsupported methods, oversized payloads, and malformed JSON. Added bounded HTTP server timeouts. GitHub Actions passed on Node.js 22.
 - Added GitHub Actions CI using Node.js 22.
 - Documented separate MCP OAuth and per-user GitHub authorization flows, PKCE, resource/audience checks, per-tool security schemes, token isolation, encryption, and revocation in references/OAUTH_ARCHITECTURE.md.
 
@@ -110,13 +110,13 @@ No production database is implemented. The OAuth plan proposes MySQL + Sequelize
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | Authored, not executed | See commit history |
 | 2026-12-13 | OAuth design | Separate flows and security requirements | Design review | See commit history |
-| 2026-12-13 | CI and host security | Node 22 workflow and Host-header allowlist | Workflow pending | See commit history |
+| 2026-12-13 | CI and host security | Node 22 workflow and Host-header allowlist | Passed: 6 tests | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [~] MCP transport/status tool implemented; tests pending
 - [x] OAuth architecture documented
-- [~] CI workflow and Host-header allowlist committed; verification pending
+- [~] CI workflow and Host-header allowlist committed; initial CI passed
 - [ ] Public HTTPS hostname and hosting selected
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
