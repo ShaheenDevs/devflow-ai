@@ -30,7 +30,7 @@ Each developer authorizes their own GitHub account separately.
 ## 2. User connection sequence
 1. ChatGPT discovers DevFlow's protected-resource metadata.
 2. ChatGPT starts MCP authorization-code + PKCE against DevFlow.
-3. The developer authenticates to DevFlow and consents to requested DevFlow scopes.
+3. The developer authenticates to DevFlow and consents to requested DevFlow scopes. If GitHub login is needed, the validated authorization request is resumed after login.
 4. If no GitHub account is linked, the developer completes GitHub per-user authorization.
 5. DevFlow stores encrypted GitHub credentials against the authenticated DevFlow user.
 6. DevFlow issues a short-lived, audience-bound MCP access token.
@@ -92,4 +92,4 @@ Never ask the developer to paste production secrets into chat. Configure them in
 The exact public HTTPS hostname is required before callback URLs, issuer metadata, resource audience, and production mcp.json can be finalized. Register the GitHub App callback only after the hostname is selected. Store credentials in deployment secrets, not in Git or chat.
 
 ## 9. Current implementation boundary
-The server exposes a public read-only status tool and an authenticated read-only profile tool. OAuth discovery, consent, authorization-code exchange, opaque access-token validation and revocation are implemented. `mcp.json` still declares `auth: none` because no stable public HTTPS hostname has been selected; update its OAuth URLs and `client.mode: cimd` only after deployment. No GitHub repository tools are exposed. Live database and ChatGPT end-to-end validation remain release gates.
+The server exposes a public read-only status tool and an authenticated read-only profile tool. OAuth discovery, consent, authorization-code exchange, opaque access-token validation and revocation are implemented. `mcp.json` still declares `auth: none` because no stable public HTTPS hostname has been selected; update its OAuth URLs and `client.mode: cimd` only after deployment. No GitHub repository tools are exposed. First-time GitHub sign-in resumes the original OAuth authorization request using a state-bound, validated relative return path. Live database and ChatGPT end-to-end validation remain release gates.

@@ -59,13 +59,13 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 - Added GitHub App authorization URL, code exchange with PKCE, refresh-token exchange and authenticated profile lookup.
 - Added AES-256-GCM encryption for GitHub credentials and temporary PKCE verifiers.
 - Added Sequelize persistence for one-time state/code consumption, GitHub account identity, encrypted tokens, refresh rotation and disconnect.
-- Added `GET /auth/github` and `GET /auth/github/callback`; callback consumes state once, verifies callback binding, exchanges the code, checks GitHub `/user`, maps account by immutable GitHub numeric ID and sets a signed browser session.
+- Added `GET /auth/github` and `GET /auth/github/callback`; callback consumes state once, verifies callback binding, exchanges the code, checks GitHub `/user`, maps account by immutable GitHub numeric ID and sets a signed browser session. OAuth authorization return paths are stored with the one-time state so first-time GitHub sign-in resumes the original ChatGPT authorization request without an open redirect.
 - GitHub App authorization requests `offline_access` to request expiring user access tokens and refresh tokens.
 - Added MCP OAuth 2.1 discovery, ChatGPT CIMD client metadata validation, consent screen, issuer-bound authorization responses, exact redirect/resource/client binding, PKCE S256 token exchange, opaque hashed access tokens, revocation and bearer validation.
 - Added authenticated `devflow_profile` tool with per-tool OAuth `securitySchemes` and OpenAI profile metadata; public status tool remains `noauth`.
 
 ## E. Pending Work
-1. Run the initial and follow-up Sequelize migrations against an isolated MySQL 8 database; verify rollback.
+1. Run the initial and follow-up Sequelize migrations (including encrypted PKCE verifier and OAuth return-path fields) against an isolated MySQL 8 database; verify rollback.
 2. Add a full account-link flow for a developer who already has an authenticated DevFlow identity; current browser flow creates/resolves identity by GitHub numeric ID.
 3. Implement session revocation/central logout and apply the CSRF/session middleware to future authenticated state-changing routes.
 4. Configure the exact production issuer/resource origin and validate discovery with ChatGPT/MCP Inspector; add rate limits and operational monitoring.
@@ -78,7 +78,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 ## F. API Documentation
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/health` | None | Service/MCP readiness; does not imply MCP OAuth is enabled |
+| GET | `/health` | None | Service readiness; reports GitHub and MCP OAuth configuration separately |
 | GET | `/auth/github` | None | Start GitHub App browser authorization when database and OAuth environment are configured |
 | GET | `/auth/github/callback` | One-time OAuth state + PKCE | Verify GitHub callback, persist identity and issue browser session |
 | POST | `/mcp` | Public status; bearer token validated when supplied for authenticated tools | Stateless MCP endpoint |
@@ -121,7 +121,7 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 | 2026-12-13 | MCP baseline | Stateless transport, status tool, HTTP hardening | CI passed | Earlier history |
 | 2026-12-13 | OAuth primitives and persistence | PKCE, encryption, hashed state/code, account and token lifecycle | 23 tests passed before browser milestone | Earlier history |
 | 2026-12-13 | GitHub browser OAuth | Login/callback, encrypted verifier, profile verification, signed session, CSRF helper | 28/28 CI tests pass | Earlier milestone |
-| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool | 32/32 CI tests pass | See latest commit |
+| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool and login continuation | 32/32 CI tests pass | See latest commit |
 
 ## Release checklist
 - [x] Owner standards and reference audit
