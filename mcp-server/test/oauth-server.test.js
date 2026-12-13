@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import {createServer} from "node:http";
 import {Op} from "sequelize";
+import {createHash} from "node:crypto";
 import {createOAuthServerRouter,createMcpBearerMiddleware} from "../src/auth/oauth-server.js";
 import {createBrowserSession} from "../src/auth/session.js";
 import {createPkceChallenge,createOpaqueValue} from "../src/auth/crypto.js";
