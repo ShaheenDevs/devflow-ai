@@ -84,7 +84,7 @@ export async function connectGithubAccount({models,sequelize,githubUser,token,en
     if(!user){
       [user]=await models.User.findOrCreate({where:{githubUserId:String(githubUser.id)},defaults:{githubUserId:String(githubUser.id),githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},transaction});
     }
-    await user.update({githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},{transaction});
+    if (!connection) await user.update({githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},{transaction});
     if(connection&&connection.userId!==user.id)throw new Error("GitHub account is already linked to another DevFlow identity.");
     const values=githubCredentialValues({userId:user.id,githubUser,token,encryptionKey,now});
     const saved=connection?await connection.update(values,{transaction}):await models.GithubConnection.create(values,{transaction});
