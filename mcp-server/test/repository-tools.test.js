@@ -19,6 +19,7 @@ test("write tools require github:write and advertise destructive approval metada
  assert.deepEqual(writeTool.config._meta.securitySchemes,[{type:"oauth2",scopes:["github:write"]}]);
  const denied=await readOnly.call("github_create_branch",input);
  assert.equal(denied.isError,true);
+ assert.match(denied._meta["mcp/www_authenticate"][0],/insufficient_scope/);
  assert.equal(called,0);
  const authorized=register({identity:{userId:"user-a",scopes:["github:write"]}},api);
  const result=await authorized.call("github_create_branch",input);

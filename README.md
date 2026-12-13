@@ -36,7 +36,7 @@ Public plugin project for Flutter and Node.js developer workflows. Every develop
 | GitHub browser OAuth | ☒ | Mocked-provider CI passed |
 | MCP OAuth 2.1 | ☒ | 32/32 baseline tests passed |
 | GitHub repository reads | ☒ | CI passed |
-| GitHub write automation | [~] | Latest CI verification pending |
+| GitHub write automation | [~] | 41/41 CI tests pass |
 | Production integration | [~] | Environment not configured |
 
 ## D. Completed Work
@@ -94,7 +94,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests |
 | 2026-12-13 | GitHub repository reads | Per-user repository/file/branch/PR reads | CI passed |
-| 2026-12-13 | GitHub write automation | Approval-gated branch/commit/PR tools | Latest CI pending |
+| 2026-12-13 | GitHub write automation | Approval-gated branch/commit/PR tools | 41/41 CI tests pass |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -102,7 +102,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] Per-user GitHub OAuth and encrypted credential lifecycle
 - [x] Read-only repository/file/branch/PR tools
 - [x] Approval-gated branch, file-commit and PR tools
-- [ ] Latest GitHub Actions run passes
+- [ ] Latest GitHub Actions run passes (41/41)
 - [ ] Live MySQL migration/integration and rollback
 - [ ] Live GitHub App read/write permission verification
 - [ ] Existing-account linking and server-side session revocation
