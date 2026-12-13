@@ -31,7 +31,7 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
     "devflow_profile",
     {
       title: "Connected GitHub Profile",
-      description: "Return the authenticated DevFlow user and linked GitHub account. Requires the github:read permission; never returns access tokens.",
+      description: "Return the authenticated DevFlow user and selected primary GitHub account. Requires the github:read permission; never returns access tokens.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       _meta: {
@@ -55,7 +55,7 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
         if (!connection) return { isError: true, content: [{ type: "text", text: "No active GitHub account is linked. Reconnect GitHub before continuing." }] };
         const profile = {
           devflowUserId: user.id,
-          github: { id: String(connection.githubUserId), login: user.githubLogin, avatarUrl: user.avatarUrl || null, connectedAt: connection.connectedAt }
+          github: { id: String(connection.githubUserId), login: connection.githubLogin || user.githubLogin, avatarUrl: connection.avatarUrl || user.avatarUrl || null, connectedAt: connection.connectedAt }
         };
         return { content: [{ type: "text", text: JSON.stringify(profile, null, 2) }], structuredContent: profile };
       } catch {

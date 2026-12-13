@@ -36,7 +36,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | GitHub browser OAuth | ☒ | Mocked-provider CI passed |
 | MCP OAuth 2.1 | ☒ | 32/32 baseline tests passed |
 | GitHub repository reads and approval-gated writes | ☒ | 41/41 CI tests passed |
-| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |
+| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |\n| GitHub connection management | ☒ | 47/47 CI tests passed |
 | Production integration | [~] | Environment not configured |
 
 ## D. Completed Work
@@ -52,10 +52,10 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 ## E. Pending Work
 1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
 2. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
-4. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-5. Add audit events, rate limits, monitoring and dependency/security review.
-6. Build Flutter/backend templates from verified reference patterns.
-7. Complete public package validation and OpenAI submission.
+3. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
+4. Add audit events, rate limits, monitoring and dependency/security review.
+5. Build Flutter/backend templates from verified reference patterns.
+6. Complete public package validation and OpenAI submission.
 
 ## F. API and Tool Documentation
 | Endpoint/tool | Access | Purpose |
