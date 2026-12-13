@@ -33,7 +33,7 @@ test("OAuth schema migrations create required tables and add PKCE/session column
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="code_verifier_encrypted"));
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="return_to"));
  assert.ok(qi.calls.some(c=>c[0]==="createTable"&&c[1]==="browser_sessions"));
- assert.ok(qi.calls.some(c=>c[0]==="removeIndex"&&c[1]==="github_connections_user_id_unique"));
+ assert.ok(qi.calls.some(c=>c[0]==="removeIndex"&&c[2]==="github_connections_user_id_unique"));
 });
 test("multiple-connection rollback refuses data loss before changing schema",async()=>{
  const qi=queryInterface({duplicates:["user-1"]});
