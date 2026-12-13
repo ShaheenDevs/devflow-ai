@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import { issueAuthorizationCode, consumeAuthorizationCode, issueMcpAccessToken, revokeMcpAccessToken } from "./persistence.js";
-import { readBrowserSession } from "./session.js";
+import { readActiveBrowserSession } from "./session.js";
 
 const SCOPES = new Set(["github:read","github:write"]);
 const text = (value) => typeof value === "string" && value.length > 0 ? value : null;
@@ -49,7 +49,7 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   const responseType=text(req.query.response_type),clientId=text(req.query.client_id),redirectUri=text(req.query.redirect_uri),state=text(req.query.state),challenge=text(req.query.code_challenge),method=text(req.query.code_challenge_method),requestedResource=text(req.query.resource),scopeText=text(req.query.scope)||"";
   if (!responseType||!clientId||!redirectUri||!state||!challenge||!method||!requestedResource||Object.values(req.query).some(Array.isArray)) return authError(res);
   if(responseType!=="code"||method!=="S256"||! /^[A-Za-z0-9_-]{43}$/.test(challenge)||requestedResource!==resource) return authError(res);
-  const session=readBrowserSession({cookieHeader:req.headers.cookie,signingKey:env.SESSION_SIGNING_KEY,requireCsrf:false});
+  const session=await readActiveBrowserSession({models,cookieHeader:req.headers.cookie,signingKey:env.SESSION_SIGNING_KEY,requireCsrf:false});
   if(!session){const returnTo=req.originalUrl;if(typeof returnTo!=="string"||returnTo.length>8192||!returnTo.startsWith("/oauth/authorize?"))return authError(res,401,"login_required");return noStore(res).redirect(302,"/auth/github?return_to="+encodeURIComponent(returnTo));}
   let client;
   try { client=await getClient(clientId,fetchImpl); } catch { return authError(res,400,"invalid_client"); }
@@ -66,7 +66,7 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
  router.post("/oauth/authorize",async(req,res)=>{
   const {client_id:clientId,redirect_uri:redirectUri,state,code_challenge:challenge,resource:requestedResource,scope:scopeText="",decision,csrf}=req.body||{};
   if([clientId,redirectUri,state,challenge,requestedResource,decision,csrf].some(v=>typeof v!=="string")||Object.values(req.body||{}).some(Array.isArray))return authError(res);
-  const session=readBrowserSession({cookieHeader:req.headers.cookie,signingKey:env.SESSION_SIGNING_KEY,csrfHeader:csrf});
+  const session=await readActiveBrowserSession({models,cookieHeader:req.headers.cookie,signingKey:env.SESSION_SIGNING_KEY,csrfHeader:csrf});
   if(!session)return authError(res,403,"access_denied");
   let client;try{client=await getClient(clientId,fetchImpl)}catch{return authError(res,400,"invalid_client")}
   if(!validRedirect(redirectUri,client)||requestedResource!==resource||!/^[A-Za-z0-9_-]{43}$/.test(challenge))return authError(res);
