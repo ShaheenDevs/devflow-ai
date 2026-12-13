@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, and authenticated credential encryption primitives are committed. The server still exposes only a public read-only status tool. Browser callbacks, persistence, MCP OAuth, repository tools, production hosting, and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, and authenticated credential encryption primitives are committed and CI-verified (15/15 tests). The server still exposes only a public read-only status tool. Browser callbacks, persistence, MCP OAuth, repository tools, production hosting, and public submission remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -26,8 +26,8 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | Nine workflow skills | [~] Initial versions committed |
 | Stateless MCP HTTP transport and status tool | [~] Implemented; HTTP suite passes in CI |
 | OAuth architecture | ☒ Documented; implementation continues |
-| GitHub App OAuth provider helpers and PKCE | [~] Implemented; CI verification pending |
-| AES-256-GCM credential encryption primitives | [~] Implemented; CI verification pending |
+| GitHub App OAuth provider helpers and PKCE | ☒ Implemented; CI verified (15 tests) |
+| AES-256-GCM credential encryption primitives | ☒ Implemented; CI verified |
 | MCP OAuth 2.1 authorization server | ☐ Pending |
 | Persistent single-use OAuth state and code storage | ☐ Pending |
 | Encrypted per-user credential persistence | ☐ Pending |
@@ -48,7 +48,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline | [~] | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass in CI |
 | OAuth design | ☒ | MCP and GitHub flows, token isolation, storage, security tests | Design review |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | First workflow passed |
-| OAuth primitives | [~] | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | New tests added; CI pending |
+| OAuth primitives | ☒ | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | 15 tests pass in CI |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
@@ -60,7 +60,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 - Added GitHub App OAuth helpers for authorization URL generation, PKCE code exchange, refresh-token rotation, and authenticated-user lookup. These are provider primitives only, not a live callback or login flow.
 
 ## E. Pending Work
-1. Run the expanded OAuth primitive tests in CI and fix failures.
+1. Review the passing OAuth primitive test run; continue with persistent state and database-backed account linking.
 2. Implement hashed, expiring, one-time OAuth state and PKCE verifier persistence.
 3. Implement MySQL + Sequelize migrations/models for users, GitHub connections, OAuth codes/tokens, and audit events.
 4. Implement GitHub callback, account linking, atomic refresh-token rotation, disconnect/revocation, and cross-user isolation.
@@ -110,14 +110,14 @@ No production database is implemented. The OAuth plan proposes MySQL + Sequelize
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | HTTP tests passing in CI | See commit history |
 | 2026-12-13 | OAuth design | Separate flows and security requirements | Design review | See commit history |
 | 2026-12-13 | CI and host security | Node 22 workflow and Host-header allowlist | Passed: 6 tests | See commit history |
-| 2026-12-13 | OAuth primitives | PKCE, AES-256-GCM, GitHub App OAuth helpers | New suite added; CI pending | See commit history |
+| 2026-12-13 | OAuth primitives | PKCE, AES-256-GCM, GitHub App OAuth helpers | 15 tests pass in CI | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [~] MCP transport/status tool implemented; six HTTP tests pass in CI
 - [x] OAuth architecture documented
 - [x] CI workflow and Host-header allowlist; six tests and syntax checks passed
-- [~] PKCE, encryption and GitHub App provider primitives implemented; CI pending
+- [x] PKCE, encryption and GitHub App provider primitives; 15 tests passed
 - [ ] Persistent state, users, GitHub connections, and atomic refresh-token rotation
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
