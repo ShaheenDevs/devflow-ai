@@ -61,27 +61,70 @@ export async function consumeAuthorizationCode({ models, sequelize, code, client
   return { userId: row.userId, clientId: row.clientId, resource: row.resource, scopes: row.scopes };
 }
 
-export async function connectGithubAccount({ models, sequelize, githubUser, token, encryptionKey, now = new Date() }) {
-  modelsExist(models, ["User", "GithubConnection"]);
-  if (!githubUser || !Number.isSafeInteger(githubUser.id) || typeof githubUser.login !== "string") throw new TypeError("A verified GitHub identity is required.");
-  if (!token || typeof token.accessToken !== "string" || !token.accessToken) throw new TypeError("A valid GitHub access token is required.");
-  const persist = async (transaction) => {
-    const [user] = await models.User.findOrCreate({ where: { githubUserId: String(githubUser.id) }, defaults: { githubUserId: String(githubUser.id), githubLogin: githubUser.login, avatarUrl: githubUser.avatarUrl || null }, transaction });
-    await user.update({ githubLogin: githubUser.login, avatarUrl: githubUser.avatarUrl || null }, { transaction });
-    const connection = await models.GithubConnection.findOne({ where: { [Op.or]: [{ userId: user.id }, { githubUserId: String(githubUser.id) }] }, transaction, lock: transaction?.LOCK?.UPDATE });
-    if (connection && (connection.userId !== user.id || String(connection.githubUserId) !== String(githubUser.id))) throw new Error("GitHub account is already linked to another DevFlow identity.");
-    const values = {
-      userId: user.id, githubUserId: String(githubUser.id),
-      encryptedAccessToken: encryptSecret(token.accessToken, encryptionKey),
-      encryptedRefreshToken: token.refreshToken ? encryptSecret(token.refreshToken, encryptionKey) : null,
-      accessTokenExpiresAt: token.expiresIn ? expires(now, token.expiresIn * 1000) : null,
-      refreshTokenExpiresAt: token.refreshTokenExpiresIn ? expires(now, token.refreshTokenExpiresIn * 1000) : null,
-      tokenKeyVersion: "v1", permissions: token.scope ? { scope: token.scope } : null, connectedAt: now, revokedAt: null,
-    };
-    const saved = connection ? await connection.update(values, { transaction }) : await models.GithubConnection.create(values, { transaction });
-    return { userId: user.id, githubUserId: String(githubUser.id), githubLogin: githubUser.login, connectionId: saved.id };
+function githubCredentialValues({userId,githubUser,token,encryptionKey,now}) {
+  return {
+    userId, githubUserId:String(githubUser.id),
+    encryptedAccessToken:encryptSecret(token.accessToken,encryptionKey),
+    encryptedRefreshToken:token.refreshToken?encryptSecret(token.refreshToken,encryptionKey):null,
+    accessTokenExpiresAt:token.expiresIn?expires(now,token.expiresIn*1000):null,
+    refreshTokenExpiresAt:token.refreshTokenExpiresIn?expires(now,token.refreshTokenExpiresIn*1000):null,
+    tokenKeyVersion:"v1", permissions:token.scope?{scope:token.scope}:null,
+    connectedAt:now, revokedAt:null,
   };
-  return sequelize ? sequelize.transaction(persist) : persist(undefined);
+}
+
+export async function connectGithubAccount({models,sequelize,githubUser,token,encryptionKey,now=new Date()}) {
+  modelsExist(models,["User","GithubConnection"]);
+  if(!githubUser||!Number.isSafeInteger(githubUser.id)||typeof githubUser.login!=="string")throw new TypeError("A verified GitHub identity is required.");
+  if(!token||typeof token.accessToken!=="string"||!token.accessToken)throw new TypeError("A valid GitHub access token is required.");
+  const persist=async(transaction)=>{
+    let connection=await models.GithubConnection.findOne({where:{githubUserId:String(githubUser.id)},transaction,lock:transaction?.LOCK?.UPDATE});
+    let user=connection?await models.User.findByPk(connection.userId,{transaction}):null;
+    if(connection&&!user)throw new Error("Linked DevFlow account no longer exists.");
+    if(!user){
+      [user]=await models.User.findOrCreate({where:{githubUserId:String(githubUser.id)},defaults:{githubUserId:String(githubUser.id),githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},transaction});
+    }
+    await user.update({githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},{transaction});
+    if(connection&&connection.userId!==user.id)throw new Error("GitHub account is already linked to another DevFlow identity.");
+    const values=githubCredentialValues({userId:user.id,githubUser,token,encryptionKey,now});
+    const saved=connection?await connection.update(values,{transaction}):await models.GithubConnection.create(values,{transaction});
+    return {userId:user.id,githubUserId:String(githubUser.id),githubLogin:githubUser.login,connectionId:saved.id};
+  };
+  return sequelize?sequelize.transaction(persist):persist(undefined);
+}
+
+export async function linkGithubAccount({models,sequelize,userId,githubUser,token,encryptionKey,now=new Date()}) {
+  modelsExist(models,["User","GithubConnection"]);text(userId,"User ID");
+  if(!githubUser||!Number.isSafeInteger(githubUser.id)||typeof githubUser.login!=="string")throw new TypeError("A verified GitHub identity is required.");
+  if(!token||typeof token.accessToken!=="string"||!token.accessToken)throw new TypeError("A valid GitHub access token is required.");
+  const link=async(transaction)=>{
+    const user=await models.User.findByPk(userId,{transaction,lock:transaction?.LOCK?.UPDATE});
+    if(!user)throw new Error("DevFlow account was not found.");
+    const existing=await models.GithubConnection.findOne({where:{githubUserId:String(githubUser.id)},transaction,lock:transaction?.LOCK?.UPDATE});
+    if(existing&&existing.userId!==userId)throw new Error("This GitHub account is already linked to a different DevFlow account.");
+    const values=githubCredentialValues({userId,githubUser,token,encryptionKey,now});
+    const saved=existing?await existing.update(values,{transaction}):await models.GithubConnection.create(values,{transaction});
+    return {userId,githubUserId:String(githubUser.id),githubLogin:githubUser.login,connectionId:saved.id};
+  };
+  return sequelize?sequelize.transaction(link):link(undefined);
+}
+
+export async function createBrowserSessionRecord({models,userId,sessionId,expiresAt,now=new Date()}) {
+  modelsExist(models,["BrowserSession"]);text(userId,"User ID");text(sessionId,"Session ID");
+  const row=await models.BrowserSession.create({sessionIdHash:hash(sessionId),userId,expiresAt,revokedAt:null,createdAt:now});
+  return {id:row.id,userId,expiresAt};
+}
+
+export async function revokeBrowserSession({models,userId,sessionId,now=new Date()}) {
+  modelsExist(models,["BrowserSession"]);text(userId,"User ID");text(sessionId,"Session ID");
+  const [count]=await models.BrowserSession.update({revokedAt:now},{where:{sessionIdHash:hash(sessionId),userId,revokedAt:null}});
+  return count===1;
+}
+
+export async function revokeAllBrowserSessions({models,userId,now=new Date()}) {
+  modelsExist(models,["BrowserSession"]);text(userId,"User ID");
+  const [count]=await models.BrowserSession.update({revokedAt:now},{where:{userId,revokedAt:null}});
+  return count;
 }
 
 export async function rotateGithubCredentials({ models, sequelize, userId, previousEncryptedRefreshToken, token, encryptionKey, now = new Date() }) {
