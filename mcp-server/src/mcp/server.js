@@ -51,7 +51,7 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
       try {
         const user = await models.User.findByPk(authContext.identity.userId);
         if (!user) return { isError: true, content: [{ type: "text", text: "The connected DevFlow identity is unavailable." }] };
-        const connection = await models.GithubConnection.findOne({ where: { userId: user.id, revokedAt: null } });
+        const connection = await models.GithubConnection.findOne({ where: { userId: user.id, isPrimary: true, revokedAt: null } });
         if (!connection) return { isError: true, content: [{ type: "text", text: "No active GitHub account is linked. Reconnect GitHub before continuing." }] };
         const profile = {
           devflowUserId: user.id,
