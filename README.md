@@ -22,7 +22,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
 | Link multiple GitHub identities to one DevFlow user | ☒ Implemented |
 | List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |
-| Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested (50/50) |
+| Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested (50/50) |\n| Sequelize migration up/down behavior tests | ☒ Implemented with mocked QueryInterface; live MySQL pending |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
@@ -52,7 +52,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 
 ## E. Pending Work
-1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
+1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests (mocked migration coverage is in CI).
 2. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
 3. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
 4. Add distributed rate-limit storage, monitoring and dependency/security review.
@@ -106,7 +106,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
 | 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |
 | 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |
-| 2026-12-13 | Security hardening | Rate limits and security audit events | 50/50 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49145856532)) | `56978fc` |
+| 2026-12-13 | Security hardening | Rate limits and security audit events | 50/50 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49145856532)) | `56978fc` |\n| 2026-12-13 | Migration safety tests | Migration ordering, schema operations and rollback guard | CI verification pending | Next commit |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
