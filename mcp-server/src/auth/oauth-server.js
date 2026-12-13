@@ -23,7 +23,7 @@ async function getClient(clientId, fetchImpl) {
   const response = await fetchImpl(clientId, { headers:{accept:"application/json"}, redirect:"manual", signal:AbortSignal.timeout(5000) });
   if (!response.ok || response.status >= 300) throw new Error("OAuth client metadata could not be retrieved.");
   const data = await response.json();
-  if (!data || !Array.isArray(data.redirect_uris) || data.redirect_uris.length < 1 || data.redirect_uris.length > 20 || data.redirect_uris.some((v) => typeof v !== "string")) throw new Error("OAuth client metadata is invalid.");
+  if (!data || (data.token_endpoint_auth_method && data.token_endpoint_auth_method !== "none") || !Array.isArray(data.redirect_uris) || data.redirect_uris.length < 1 || data.redirect_uris.length > 20 || data.redirect_uris.some((v) => typeof v !== "string")) throw new Error("OAuth client metadata is invalid.");
   return { name: typeof data.client_name === "string" ? data.client_name.slice(0,120) : "ChatGPT", redirects:new Set(data.redirect_uris) };
 }
 function validRedirect(uri, client) {
@@ -33,7 +33,7 @@ function authError(res, status=400, error="invalid_request") { return noStore(re
 export function createOAuthServerRouter({models,sequelize,env=process.env,fetchImpl=globalThis.fetch}) {
  const router=Router();
  let issuer,resource;
- try { issuer=canonicalBase(env.PUBLIC_BASE_URL); resource=canonicalBase(env.MCP_RESOURCE_URL||env.PUBLIC_BASE_URL); } catch { return router; }
+ issuer=canonicalBase(env.PUBLIC_BASE_URL); resource=canonicalBase(env.MCP_RESOURCE_URL||env.PUBLIC_BASE_URL);
  const metadata={
   issuer, authorization_endpoint:issuer+"/oauth/authorize", token_endpoint:issuer+"/oauth/token", revocation_endpoint:issuer+"/oauth/revoke",
   response_types_supported:["code"], grant_types_supported:["authorization_code"], code_challenge_methods_supported:["S256"],

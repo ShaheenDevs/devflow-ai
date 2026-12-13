@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import {createServer} from "node:http";
 import {Op} from "sequelize";
-import {createOAuthServerRouter} from "../src/auth/oauth-server.js";
+import {createOAuthServerRouter,createMcpBearerMiddleware} from "../src/auth/oauth-server.js";
 import {createBrowserSession} from "../src/auth/session.js";
 import {createPkceChallenge,createOpaqueValue} from "../src/auth/crypto.js";
 function setup(){
@@ -26,7 +26,7 @@ function setup(){
  const clientId="https://chatgpt.com/oauth/client.json",redirect="https://chatgpt.com/connector_platform_oauth_redirect";
  const fetchImpl=async(url)=>({ok:true,status:200,json:async()=>({client_name:"ChatGPT",redirect_uris:[redirect]})});
  const env={PUBLIC_BASE_URL:"https://devflow.example",MCP_RESOURCE_URL:"https://devflow.example",SESSION_SIGNING_KEY:"s".repeat(64)};
- const app=express();app.use(express.urlencoded({extended:false}));app.use(createOAuthServerRouter({models,sequelize:{transaction:fn=>fn({})},env,fetchImpl}));
+ const app=express();app.use(express.urlencoded({extended:false}));app.use(createOAuthServerRouter({models,sequelize:{transaction:fn=>fn({})},env,fetchImpl}));app.get("/protected",createMcpBearerMiddleware({models,resource:env.MCP_RESOURCE_URL,metadataUrl:env.PUBLIC_BASE_URL+"/.well-known/oauth-protected-resource"}),(req,res)=>res.json(req.auth));
  return{app,models,codes,tokens,cookies,csrf,clientId,redirect,env};
 }
 async function listen(app,t){const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));return"http://127.0.0.1:"+server.address().port}
@@ -47,9 +47,9 @@ test("OAuth authorization consent, issuer response, PKCE token exchange and audi
  assert.equal(approved.status,302);const callback=new URL(approved.headers.get("location"));assert.equal(callback.searchParams.get("state"),state);assert.equal(callback.searchParams.get("iss"),f.env.PUBLIC_BASE_URL);
  const code=callback.searchParams.get("code");
  const token=await fetch(base+"/oauth/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,client_id:f.clientId,redirect_uri:f.redirect,code_verifier:verifier,resource:f.env.MCP_RESOURCE_URL})});
- assert.equal(token.status,200);const body=await token.json();assert.equal(body.token_type,"Bearer");assert.equal(body.scope,"github:read");assert.ok(body.access_token);
+ assert.equal(token.status,200);const body=await token.json();assert.equal(body.token_type,"Bearer");assert.equal(body.scope,"github:read");assert.ok(body.access_token);\n const protectedResponse=await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}});assert.equal(protectedResponse.status,200);assert.equal((await protectedResponse.json()).userId,"user-1");\n const missing=await fetch(base+"/protected");assert.equal(missing.status,401);assert.match(missing.headers.get("www-authenticate"),/resource_metadata/);
  const replay=await fetch(base+"/oauth/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,client_id:f.clientId,redirect_uri:f.redirect,code_verifier:verifier,resource:f.env.MCP_RESOURCE_URL})});
- assert.equal(replay.status,400);
+ assert.equal(replay.status,400);\n const revoke=await fetch(base+"/oauth/revoke",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token:body.access_token})});assert.equal(revoke.status,200);\n assert.equal((await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}})).status,401);
 });
 test("OAuth rejects missing browser session, bad CSRF, wrong resource, untrusted client and unsupported scopes",async t=>{
  const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),params=new URLSearchParams({response_type:"code",client_id:f.clientId,redirect_uri:f.redirect,scope:"github:write",state:"state",code_challenge:createPkceChallenge(verifier),code_challenge_method:"S256",resource:f.env.MCP_RESOURCE_URL});
