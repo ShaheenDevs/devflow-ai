@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. HTTP callbacks and MCP OAuth endpoints remain pending; database-backed state/code consumption, account persistence, credential rotation and disconnect primitives are implemented and entering CI verification. Repository tools, production hosting and public submission remain pending.
+> **Current status:** Owner standards, reference audit, OAuth design, stateless MCP Streamable HTTP, GitHub App OAuth provider helpers, PKCE utilities, AES-256-GCM encryption, and initial MySQL/Sequelize OAuth persistence schema are committed. GitHub Actions passes all 17 tests, including database model and configuration checks. The migration has not yet been run against a live MySQL instance. The server still exposes only a public read-only status tool. HTTP callbacks and MCP OAuth endpoints remain pending; database-backed state/code consumption, account persistence, credential rotation and disconnect primitives are implemented and CI-verified (23/23 tests). Repository tools, production hosting and public submission remain pending.
 
 ## A. Project Overview
 - **Purpose:** Analyze, implement, test, document, and manage Flutter and Node.js projects through GitHub.
@@ -26,15 +26,15 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | Nine workflow skills | [~] Initial versions committed |
 | Stateless MCP HTTP transport and status tool | [~] Implemented; HTTP suite passes in CI |
 | OAuth architecture | ☒ Documented; implementation continues |
-| GitHub App OAuth provider helpers and PKCE | ☒ Implemented; 15 tests pass in CI |
+| GitHub App OAuth provider helpers and PKCE | ☒ Implemented; 15 provider/crypto tests pass in CI |
 | AES-256-GCM credential encryption primitives | ☒ Implemented; CI verified |
 | Initial MySQL/Sequelize OAuth models and migration | ☒ Model tests pass in CI; live MySQL migration pending |
 | MCP OAuth 2.1 authorization server | ☐ Pending |
-| Persistent state/code consumption, PKCE and token lifecycle primitives | [~] Implemented; CI verification pending |
-| GitHub account persistence, refresh rotation and disconnect primitives | [~] Implemented; CI verification pending |
+| Persistent state/code consumption, PKCE and token lifecycle primitives | ☒ 23-test CI suite passes; live DB integration pending |
+| GitHub account persistence, refresh rotation and disconnect primitives | ☒ Unit tests pass; live DB integration pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
-| CI syntax and HTTP/security tests | ☒ 15 tests passed in previous source run |
+| CI syntax, HTTP/security and OAuth persistence tests | ☒ 23/23 tests pass |
 | Production HTTPS hosting | [!] Domain/provider selection required |
 | Public submission | ☐ Pending |
 
@@ -48,7 +48,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline | ☒ | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | CI passed |
 | OAuth primitives | ☒ | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | 15 tests pass |
-| Database schema | [~] | Sequelize models, MySQL migration, configuration and model tests | 17 CI tests pass; live DB migration pending |
+| Database schema and OAuth persistence | [~] | Sequelize models/migration, one-time state/code, account persistence, rotation and disconnect | 23 CI tests pass; live DB migration pending |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
@@ -104,14 +104,14 @@ MySQL + Sequelize schema is defined under mcp-server/src/db, with a reversible i
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | HTTP tests passing in CI | See commit history |
 | 2026-12-13 | OAuth primitives | PKCE, AES-256-GCM, GitHub App OAuth helpers | Passed: 15 tests | d2f84ea |
-| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | 17 CI tests pass; live DB migration pending | See commit history |\n| 2026-12-13 | OAuth persistence | One-time state/code consumption, PKCE, account linking, refresh rotation, disconnect | New suite pending CI | See commit history |
+| 2026-12-13 | Database schema | Sequelize models and MySQL OAuth migration | 23 CI tests pass; live DB migration pending | See commit history |\n| 2026-12-13 | OAuth persistence | One-time state/code consumption, PKCE, account linking, refresh rotation, disconnect | 23 tests pass in CI | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [x] MCP transport/status tool and six HTTP tests
 - [x] OAuth provider/crypto primitives; 15 tests passed
-- [~] MySQL models/config and migration; 17 CI tests pass, live MySQL migration pending
-- [~] Persistent state/code consumption, PKCE, GitHub account linking, refresh rotation and disconnect primitives; CI pending
+- [~] MySQL models/config and migration; 23 CI tests pass, live MySQL migration pending
+- [x] Persistent state/code consumption, PKCE, GitHub account linking, refresh rotation and disconnect primitives; 23 CI tests pass
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified
 - [ ] GitHub tools implemented with least privilege
