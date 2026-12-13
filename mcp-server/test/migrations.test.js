@@ -19,7 +19,9 @@ function queryInterface({duplicates=[]}={}){
   async addColumn(table,name,definition){calls.push(["addColumn",table,name,definition]);},
   async removeColumn(table,name){calls.push(["removeColumn",table,name]);},
   async addIndex(table,fields,options){calls.push(["addIndex",table,fields,options]);},
-  async removeIndex(table,name){calls.push(["removeIndex",table,name]);},\n  async removeConstraint(table,name){calls.push(["removeConstraint",table,name]);},\n  async addConstraint(table,options){calls.push(["addConstraint",table,options]);},
+  async removeIndex(table,name){calls.push(["removeIndex",table,name]);},
+  async removeConstraint(table,name){calls.push(["removeConstraint",table,name]);},
+  async addConstraint(table,options){calls.push(["addConstraint",table,options]);},
   async showIndex(table){calls.push(["showIndex",table]);return[{name:"github_connections_user_id_unique",unique:true,fields:[{attribute:"user_id"}]},{name:"github_connections_github_user_id_unique",unique:true,fields:[{attribute:"github_user_id"}]}];}
  };
 }
@@ -41,7 +43,10 @@ test("OAuth schema migrations create required tables and add PKCE/session column
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="code_verifier_encrypted"));
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="return_to"));
  assert.ok(qi.calls.some(c=>c[0]==="createTable"&&c[1]==="browser_sessions"));
- assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));\n assert.ok(qi.calls.some(c=>c[0]==="removeIndex"&&c[2]==="github_connections_user_id_unique"));\n assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&!c[3]?.unique));\n assert.ok(qi.calls.some(c=>c[0]==="addConstraint"&&c[1]==="github_connections"&&c[2].name==="github_connections_user_id_fk"));
+ assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));
+ assert.ok(qi.calls.some(c=>c[0]==="removeIndex"&&c[2]==="github_connections_user_id_unique"));
+ assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&!c[3]?.unique));
+ assert.ok(qi.calls.some(c=>c[0]==="addConstraint"&&c[1]==="github_connections"&&c[2].name==="github_connections_user_id_fk"));
 });
 test("multiple-connection rollback refuses data loss before changing schema",async()=>{
  const qi=queryInterface({duplicates:["user-1"]});
@@ -53,7 +58,9 @@ test("empty multiple-connection rollback restores the original unique user index
  const qi=queryInterface();
  await migrations[3].down(qi);
  assert.ok(qi.calls.some(c=>c[0]==="dropTable"&&c[1]==="browser_sessions"));
- assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&c[3].unique===true));\n assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));\n assert.ok(qi.calls.some(c=>c[0]==="addConstraint"&&c[1]==="github_connections"&&c[2].name==="github_connections_user_id_fk"));
+ assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&c[3].unique===true));
+ assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));
+ assert.ok(qi.calls.some(c=>c[0]==="addConstraint"&&c[1]==="github_connections"&&c[2].name==="github_connections_user_id_fk"));
  assert.ok(qi.calls.some(c=>c[0]==="removeColumn"&&c[2]==="is_primary"));
 });
 test("all migration down functions drop or remove their own schema additions",async()=>{
