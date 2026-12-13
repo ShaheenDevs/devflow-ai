@@ -16,7 +16,7 @@ function requestHostname(hostHeader) {
   }
 }
 
-export function createApp() {
+export function createApp({ githubAuthRouter = null } = {}) {
   const app = express();
   const hosts = allowedHostnames();
   app.disable("x-powered-by");
@@ -31,6 +31,8 @@ export function createApp() {
   });
 
   app.use(express.json({ limit: "1mb", strict: true }));
+
+  if (githubAuthRouter) app.use("/auth", githubAuthRouter);
 
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: "not_implemented", repositoryTools: "disabled" });

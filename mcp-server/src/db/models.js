@@ -30,6 +30,7 @@ export function defineModels(sequelize) {
     userId: { type: DataTypes.UUID, allowNull: true, field: "user_id" },
     flow: { type: DataTypes.ENUM("github_login", "github_link", "mcp_authorize"), allowNull: false },
     codeChallenge: { type: DataTypes.CHAR(43), allowNull: false, field: "code_challenge" },
+    codeVerifierEncrypted: { type: DataTypes.TEXT, allowNull: true, field: "code_verifier_encrypted" },
     redirectUri: { type: DataTypes.STRING(2048), allowNull: false, field: "redirect_uri" },
     resource: { type: DataTypes.STRING(2048), allowNull: true },
     expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },

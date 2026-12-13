@@ -1,22 +1,24 @@
 # Authentication implementation notes
 
-The authentication foundation includes provider and cryptography helpers plus database-backed OAuth lifecycle primitives. HTTP callbacks and MCP OAuth endpoints are not enabled yet.
+GitHub browser sign-in is wired to the provider and persistence layers. This is GitHub identity/session authentication only; the separate DevFlow MCP OAuth 2.1 authorization server is not yet implemented.
 
-## Implemented primitives
-- Anonymous GitHub login state, plus user-bound GitHub-link and MCP-authorization states.
-- SHA-256-only state and authorization-code persistence.
-- Transactional conditional updates for one-time state and authorization-code consumption.
-- Authorization codes bound to client ID, exact redirect URI, resource, short expiry, and PKCE S256.
-- GitHub account persistence with AES-256-GCM encrypted access and refresh tokens.
-- Compare-and-swap refresh rotation to reject stale concurrent refreshes.
-- Disconnect revocation that erases encrypted credentials.
+## Browser endpoints
+- `GET /auth/github`: creates a 10-minute one-time state and PKCE S256 pair, stores a SHA-256 state hash and AES-256-GCM encrypted verifier, then redirects to GitHub.
+- `GET /auth/github/callback`: atomically consumes state, checks callback binding and authorization result, exchanges the code with PKCE, verifies identity through GitHub's authenticated `/user` endpoint, persists the account, and issues a browser session.
+- Accounts are linked only by immutable numeric GitHub user ID. Email and caller-supplied login are never used to merge identities.
 
-## Security properties
-- GitHub login state can exist before a DevFlow user is created; this avoids a circular first-login dependency.
-- State expires after 10 minutes; authorization codes expire after 5 minutes.
-- A failed PKCE check consumes the authorization code, preventing verifier retries.
-- Refresh rotation requires the previously observed encrypted refresh token to still match.
-- Token material is never returned by persistence APIs and must never be written to audit logs.
+## Session and CSRF
+- HMAC-SHA256 signed session cookie, HttpOnly, SameSite=Lax, Path=/, eight-hour expiry. Production uses the `__Host-` prefix and Secure.
+- Separate readable CSRF cookie is bound to the signed session. Authenticated state-changing handlers must compare it with the request CSRF header through `readBrowserSession`.
+- Session payload is signed, not encrypted, and contains only internal user ID, random session ID, CSRF nonce and timestamps. No GitHub token is sent to the browser.
+- Production requires HTTPS. The local non-Secure cookie variant is development-only.
 
-## Not yet enabled
-HTTP routes, cookie/session management, CSRF protections, MCP OAuth discovery, resource-bound access tokens, consent UI, and GitHub repository tools are not wired into the server. Do not advertise OAuth as available until full browser and MCP flows pass integration tests.
+## Environment
+MySQL: DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD.
+GitHub App: GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET, exact GITHUB_APP_CALLBACK_URL.
+Secrets: TOKEN_ENCRYPTION_KEY (base64 32-byte key) and independent SESSION_SIGNING_KEY (at least 32 random characters).
+
+## Verification and boundaries
+Tests cover encrypted PKCE verifier persistence, state replay rejection, session integrity/expiry, cookie flags and CSRF binding. Live MySQL migration, real GitHub App credentials, production TLS/proxy and session revocation remain deployment gates.
+
+MCP OAuth discovery/authorize/token endpoints, full account-link flow for an existing DevFlow identity, consent UI and GitHub repository tools remain pending. Do not advertise the service as production-ready or MCP-authenticated.

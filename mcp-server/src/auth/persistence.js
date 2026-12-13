@@ -8,18 +8,18 @@ const text = (value, name) => { if (typeof value !== "string" || !value.trim()) 
 const expires = (now, ms) => new Date(now.getTime() + ms);
 function modelsExist(models, names) { for (const name of names) if (!models?.[name]) throw new TypeError("Missing persistence model: " + name); }
 
-export async function createOAuthState({ models, state, userId = null, flow = "github_login", codeChallenge, redirectUri, resource = null, now = new Date() }) {
+export async function createOAuthState({ models, state, userId = null, flow = "github_login", codeChallenge, codeVerifier, redirectUri, resource = null, now = new Date(), encryptionKey = process.env.TOKEN_ENCRYPTION_KEY }) {
   modelsExist(models, ["OAuthState"]); text(state, "OAuth state");
   if (!FLOWS.has(flow)) throw new TypeError("Unsupported OAuth flow.");
   if (flow === "github_login" ? userId !== null : !userId) throw new TypeError("OAuth state user binding does not match its flow.");
   if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) throw new TypeError("A valid PKCE S256 challenge is required.");
   const callback = new URL(text(redirectUri, "Redirect URI"));
   if (callback.protocol !== "https:" && callback.hostname !== "localhost") throw new TypeError("Redirect URI must use HTTPS.");
-  const row = await models.OAuthState.create({ stateHash: hash(state), userId, flow, codeChallenge, redirectUri: callback.toString(), resource, expiresAt: expires(now, 600000) });
+  const row = await models.OAuthState.create({ stateHash: hash(state), userId, flow, codeChallenge, codeVerifierEncrypted: codeVerifier ? encryptSecret(codeVerifier, encryptionKey) : null, redirectUri: callback.toString(), resource, expiresAt: expires(now, 600000) });
   return { id: row.id, expiresAt: row.expiresAt };
 }
 
-export async function consumeOAuthState({ models, sequelize, state, flow, now = new Date() }) {
+export async function consumeOAuthState({ models, sequelize, state, flow, now = new Date(), encryptionKey = process.env.TOKEN_ENCRYPTION_KEY }) {
   modelsExist(models, ["OAuthState"]); text(state, "OAuth state");
   if (!FLOWS.has(flow)) throw new TypeError("Unsupported OAuth flow.");
   const stateHash = hash(state);
@@ -30,7 +30,7 @@ export async function consumeOAuthState({ models, sequelize, state, flow, now = 
   };
   const row = sequelize ? await sequelize.transaction(consume) : await consume(undefined);
   if (!row) throw new Error("OAuth state is invalid, expired, or already used.");
-  return { id: row.id, userId: row.userId, flow: row.flow, codeChallenge: row.codeChallenge, redirectUri: row.redirectUri, resource: row.resource, expiresAt: row.expiresAt };
+  return { id: row.id, userId: row.userId, flow: row.flow, codeChallenge: row.codeChallenge, codeVerifier: row.codeVerifierEncrypted ? decryptSecret(row.codeVerifierEncrypted, encryptionKey) : null, redirectUri: row.redirectUri, resource: row.resource, expiresAt: row.expiresAt };
 }
 
 export async function issueAuthorizationCode({ models, userId, clientId, redirectUri, resource, codeChallenge, scopes = [], now = new Date() }) {
