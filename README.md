@@ -50,7 +50,8 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | OAuth persistence | ☒ | Hashed state/code, one-time consumption, account persistence, refresh rotation and disconnect | Unit tests pass; live DB pending |
 | GitHub browser OAuth | ☒ | Initiation, callback, encrypted verifier, profile lookup, session cookie and CSRF helper | Callback/replay, invalid-state, session and CSRF tests pass |
 | MCP OAuth 2.1 | ☒ | RFC 9728/8414 discovery, ChatGPT CIMD, explicit consent, PKCE, resource-bound opaque tokens, revoke and bearer validation | OAuth metadata, token exchange, replay, audience, challenge and revocation tests pass |
-| GitHub repository tools | ☒ | Per-user repositories, repo metadata, file/directory, branches and PR reads | CI tests added; live GitHub account test pending |\n| Production integration | [~] | MySQL migration, real GitHub App, TLS/proxy and deployment secrets | Not run; environment not configured |
+| GitHub repository tools | [~] | Per-user repositories, repo metadata, file/directory, branches and PR reads | CI verification running; live GitHub account test pending |
+| Production integration | [~] | MySQL migration, real GitHub App, TLS/proxy and deployment secrets | Not run; environment not configured |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference audit in `references/REFERENCE_AUDIT.md`.
@@ -62,7 +63,8 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 - Added `GET /auth/github` and `GET /auth/github/callback`; callback consumes state once, verifies callback binding, exchanges the code, checks GitHub `/user`, maps account by immutable GitHub numeric ID and sets a signed browser session. OAuth authorization return paths are stored with the one-time state so first-time GitHub sign-in resumes the original ChatGPT authorization request without an open redirect.
 - GitHub App authorization requests `offline_access` to request expiring user access tokens and refresh tokens.
 - Added MCP OAuth 2.1 discovery, ChatGPT CIMD client metadata validation, consent screen, issuer-bound authorization responses, exact redirect/resource/client binding, PKCE S256 token exchange, opaque hashed access tokens, revocation and bearer validation.
-- Added authenticated `devflow_profile` tool with per-tool OAuth `securitySchemes` and OpenAI profile metadata; public status tool remains `noauth`.\n- Added read-only GitHub repository tools: list accessible repositories, repository details, file contents, directory entries, branches, pull-request lists and PR details. Every call resolves the authenticated user's encrypted credential server-side, refreshes near-expiry tokens with compare-and-swap rotation, and enforces `github:read`.
+- Added authenticated `devflow_profile` tool with per-tool OAuth `securitySchemes` and OpenAI profile metadata; public status tool remains `noauth`.
+- Added read-only GitHub repository tools: list accessible repositories, repository details, file contents, directory entries, branches, pull-request lists and PR details. Every call resolves the authenticated user's encrypted credential server-side, refreshes near-expiry tokens with compare-and-swap rotation, and enforces `github:read`.
 
 ## E. Pending Work
 1. Run the initial and follow-up Sequelize migrations (including encrypted PKCE verifier and OAuth return-path fields) against an isolated MySQL 8 database; verify rollback.
@@ -121,7 +123,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 | 2026-12-13 | MCP baseline | Stateless transport, status tool, HTTP hardening | CI passed | Earlier history |
 | 2026-12-13 | OAuth primitives and persistence | PKCE, encryption, hashed state/code, account and token lifecycle | 23 tests passed before browser milestone | Earlier history |
 | 2026-12-13 | GitHub browser OAuth | Login/callback, encrypted verifier, profile verification, signed session, CSRF helper | 28/28 CI tests pass | Earlier milestone |
-| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool and login continuation | 32/32 CI tests pass | Earlier commit |\n| 2026-12-13 | GitHub repository tools | Per-user repository, file, directory, branch and PR reads; encrypted credential refresh | CI verification running | See latest commit |
+| 2026-12-13 | MCP OAuth 2.1 | CIMD, discovery, consent, PKCE, resource-bound opaque tokens, revocation, bearer validation, authenticated profile tool and login continuation | 32/32 CI tests pass | Earlier commit |
+| 2026-12-13 | GitHub repository tools | Per-user repository, file, directory, branch and PR reads; encrypted credential refresh | CI verification running | See latest commit |
 
 ## Release checklist
 - [x] Owner standards and reference audit
@@ -134,7 +137,8 @@ MySQL + Sequelize models and reversible migrations are under `mcp-server/src/db`
 - [ ] Existing-DevFlow-account link flow and server-side session revocation
 - [x] MCP OAuth 2.1 authorization flow, discovery and bearer-token tests
 - [ ] Production CIMD/ChatGPT connection test and fixed manifest OAuth configuration
-- [x] GitHub read-only repository, file, directory, branch and pull-request tools implemented with least privilege\n- [ ] GitHub write workflows with approval and diff review
+- [x] GitHub read-only repository, file, directory, branch and pull-request tools implemented with least privilege
+- [ ] GitHub write workflows with approval and diff review
 - [ ] Security/privacy review complete
 - [ ] Production deployment and package validated
 - [ ] OpenAI submission sent and approval received
