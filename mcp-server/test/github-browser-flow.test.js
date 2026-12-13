@@ -31,8 +31,8 @@ test("GitHub callback exchanges PKCE once, creates account session and rejects r
  let exchanges=0;
  const githubClient={
   createAuthorizationUrl({state,codeChallenge}){const u=new URL("https://github.com/login/oauth/authorize");u.searchParams.set("state",state);u.searchParams.set("code_challenge",codeChallenge);return u.toString()},
-  async exchangeCode({code,codeVerifier}){exchanges++;assert.equal(code,"oauth-code");assert.ok(codeVerifier.length>=43);return{accessToken:"ghu_demo",refreshToken:"ghr_demo",expiresIn:3600}},
-  async fetchAuthenticatedUser({accessToken}){assert.equal(accessToken,"ghu_demo");return{id:987,login:"demo-user"}}
+  async exchangeCode({code,codeVerifier}){exchanges++;assert.ok(codeVerifier.length>=43);return{accessToken:code==="link-code"?"ghu_secondary":"ghu_demo",refreshToken:"ghr_demo",expiresIn:3600}},
+  async fetchAuthenticatedUser({accessToken}){return accessToken==="ghu_secondary"?{id:988,login:"secondary-user"}:{id:987,login:"demo-user"}}
  };
  const app=express();app.use("/auth",createGithubAuthRouter({models,sequelize:{transaction:fn=>fn({LOCK:{UPDATE:"UPDATE"}})},githubClient,env}));
  const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));
