@@ -35,7 +35,7 @@ export function createApp({ githubAuthRouter = null } = {}) {
   if (githubAuthRouter) app.use("/auth", githubAuthRouter);
 
   app.get("/health", (_req, res) => {
-    res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: "not_implemented", repositoryTools: "disabled" });
+    res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: githubAuthRouter ? "browser_flow_enabled_mcp_oauth_pending" : "not_configured", repositoryTools: "disabled" });
   });
 
   app.post("/mcp", async (req, res) => {
