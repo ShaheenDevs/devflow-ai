@@ -14,8 +14,13 @@ function fixtures(){
   },
   User:{async findOrCreate({where,defaults}){let u=users.get(where.githubUserId);if(!u){u={id:"u-"+where.githubUserId,...defaults,update:async v=>Object.assign(u,v)};users.set(where.githubUserId,u)}return[u,false]},async findByPk(id){return [...users.values()].find(u=>u.id===id)||null}},
   GithubConnection:{
-   async findOne({where}){return[...connections.values()].find(c=>c.userId===where[Op.or][0].userId||c.githubUserId===where[Op.or][1].githubUserId)||null},
-   async create(v){const c={id:"c1",...v,update:async n=>Object.assign(c,n)};connections.set(c.id,c);return c}
+   async findOne({where}){return [...connections.values()].find(c=>c.githubUserId===String(where.githubUserId))||null},
+   async create(v){const c={id:"c"+(connections.size+1),...v,update:async n=>Object.assign(c,n)};connections.set(c.id,c);return c}
+  },
+  BrowserSession:{
+   async create(v){const row={id:"s"+(sessions.size+1),...v};sessions.set(v.sessionIdHash,row);return row},
+   async findOne({where}){const row=sessions.get(where.sessionIdHash);return row&&row.userId===where.userId&&row.revokedAt===null&&row.expiresAt>where.expiresAt[Op.gt]?row:null},
+   async update(v,{where}){let n=0;for(const row of sessions.values()){if(row.userId===where.userId&&(!where.sessionIdHash||row.sessionIdHash===where.sessionIdHash)&&row.revokedAt===null){Object.assign(row,v);n++}}return[n]}
   }
  };
  return{models,states,connections,sessions,users};
