@@ -1,10 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { registerRepositoryTools } from "./repository-tools.js";
 
-export function createMcpServer({models=null,authContext=null,oauthMetadataUrl="https://devflow.example/.well-known/oauth-protected-resource"}={}) {
+export function createMcpServer({models=null,authContext=null,githubApi=null,oauthMetadataUrl="https://devflow.example/.well-known/oauth-protected-resource"}={}) {
   const server = new McpServer({
     name: "devflow-ai",
-    version: "0.3.0",
+    version: "0.4.0",
     websiteUrl: "https://github.com/ShaheenDevs/devflow-ai"
   });
   server.registerTool(
@@ -19,9 +20,9 @@ export function createMcpServer({models=null,authContext=null,oauthMetadataUrl="
     async () => {
       const status = {
         service: "devflow-ai",
-        version: "0.3.0",
-        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: "not_available" },
-        notice: "Repository operations are not yet enabled. The authenticated profile tool verifies the connected DevFlow and GitHub identity only."
+        version: "0.4.0",
+        capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: githubApi ? "read_only_available" : "not_configured" },
+        notice: "Repository tools are read-only and use the authenticated developer's own GitHub connection."
       };
       return { content: [{ type: "text", text: JSON.stringify(status, null, 2) }], structuredContent: status };
     }
@@ -62,5 +63,6 @@ export function createMcpServer({models=null,authContext=null,oauthMetadataUrl="
       }
     }
   );
+  if (githubApi) registerRepositoryTools(server, { api: githubApi, authContext, oauthMetadataUrl });
   return server;
 }
