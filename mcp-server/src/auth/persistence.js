@@ -61,9 +61,9 @@ export async function consumeAuthorizationCode({ models, sequelize, code, client
   return { userId: row.userId, clientId: row.clientId, resource: row.resource, scopes: row.scopes };
 }
 
-function githubCredentialValues({userId,githubUser,token,encryptionKey,now}) {
+function githubCredentialValues({userId,githubUser,token,encryptionKey,now,isPrimary=false}) {
   return {
-    userId, githubUserId:String(githubUser.id),
+    userId, githubUserId:String(githubUser.id), isPrimary,
     encryptedAccessToken:encryptSecret(token.accessToken,encryptionKey),
     encryptedRefreshToken:token.refreshToken?encryptSecret(token.refreshToken,encryptionKey):null,
     accessTokenExpiresAt:token.expiresIn?expires(now,token.expiresIn*1000):null,
@@ -86,7 +86,7 @@ export async function connectGithubAccount({models,sequelize,githubUser,token,en
     }
     if (!connection) await user.update({githubLogin:githubUser.login,avatarUrl:githubUser.avatarUrl||null},{transaction});
     if(connection&&connection.userId!==user.id)throw new Error("GitHub account is already linked to another DevFlow identity.");
-    const values=githubCredentialValues({userId:user.id,githubUser,token,encryptionKey,now});
+    const values=githubCredentialValues({userId:user.id,githubUser,token,encryptionKey,now,isPrimary:connection?.isPrimary??true});
     const saved=connection?await connection.update(values,{transaction}):await models.GithubConnection.create(values,{transaction});
     return {userId:user.id,githubUserId:String(githubUser.id),githubLogin:githubUser.login,connectionId:saved.id};
   };
@@ -102,7 +102,7 @@ export async function linkGithubAccount({models,sequelize,userId,githubUser,toke
     if(!user)throw new Error("DevFlow account was not found.");
     const existing=await models.GithubConnection.findOne({where:{githubUserId:String(githubUser.id)},transaction,lock:transaction?.LOCK?.UPDATE});
     if(existing&&existing.userId!==userId)throw new Error("This GitHub account is already linked to a different DevFlow account.");
-    const values=githubCredentialValues({userId,githubUser,token,encryptionKey,now});
+    const values=githubCredentialValues({userId,githubUser,token,encryptionKey,now,isPrimary:existing?.isPrimary??false});
     const saved=existing?await existing.update(values,{transaction}):await models.GithubConnection.create(values,{transaction});
     return {userId,githubUserId:String(githubUser.id),githubLogin:githubUser.login,connectionId:saved.id};
   };
