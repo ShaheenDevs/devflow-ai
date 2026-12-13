@@ -32,11 +32,12 @@ test("GitHub callback exchanges PKCE once, creates account session and rejects r
  const app=express();app.use("/auth",createGithubAuthRouter({models,sequelize:{transaction:fn=>fn({LOCK:{UPDATE:"UPDATE"}})},githubClient,env}));
  const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));
  const origin="http://127.0.0.1:"+server.address().port;
- const start=await fetch(origin+"/auth/github",{redirect:"manual"});assert.equal(start.status,302);
+ const returnTo="/oauth/authorize?response_type=code&state=client-state";
+ const start=await fetch(origin+"/auth/github?return_to="+encodeURIComponent(returnTo),{redirect:"manual"});assert.equal(start.status,302);
  const auth=new URL(start.headers.get("location")),state=auth.searchParams.get("state");assert.ok(state);
  const saved=[...states.values()][0];assert.ok(saved.codeVerifierEncrypted);assert.notEqual(saved.codeVerifierEncrypted,saved.codeChallenge);
  const callback=origin+"/auth/github/callback?state="+encodeURIComponent(state)+"&code=oauth-code";
- const response=await fetch(callback);assert.equal(response.status,200);assert.equal(exchanges,1);assert.equal(connections.size,1);
+ const response=await fetch(callback,{redirect:"manual"});assert.equal(response.status,302);assert.equal(response.headers.get("location"),returnTo);assert.equal(exchanges,1);assert.equal(connections.size,1);
  const cookies=response.headers.getSetCookie();assert.equal(cookies.length,2);assert.match(cookies[0],/^devflow_session=.*HttpOnly/);assert.match(cookies[1],/^devflow_csrf=/);
  assert.equal((await fetch(callback)).status,400);assert.equal(exchanges,1);
 });

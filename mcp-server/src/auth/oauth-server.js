@@ -50,7 +50,7 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   if (!responseType||!clientId||!redirectUri||!state||!challenge||!method||!requestedResource||Object.values(req.query).some(Array.isArray)) return authError(res);
   if(responseType!=="code"||method!=="S256"||! /^[A-Za-z0-9_-]{43}$/.test(challenge)||requestedResource!==resource) return authError(res);
   const session=readBrowserSession({cookieHeader:req.headers.cookie,signingKey:env.SESSION_SIGNING_KEY,requireCsrf:false});
-  if(!session)return noStore(res).status(401).type("html").send("<!doctype html><title>Sign in required</title><h1>Sign in to DevFlow AI</h1><p>Connect your GitHub account first, then retry authorization.</p><a href=\"/auth/github\">Continue with GitHub</a>");
+  if(!session){const returnTo=req.originalUrl;if(typeof returnTo!=="string"||returnTo.length>8192||!returnTo.startsWith("/oauth/authorize?"))return authError(res,401,"login_required");return noStore(res).redirect(302,"/auth/github?return_to="+encodeURIComponent(returnTo));}
   let client;
   try { client=await getClient(clientId,fetchImpl); } catch { return authError(res,400,"invalid_client"); }
   if(!validRedirect(redirectUri,client))return authError(res,400,"invalid_request");

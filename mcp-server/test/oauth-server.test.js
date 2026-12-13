@@ -57,7 +57,7 @@ test("OAuth authorization consent, issuer response, PKCE token exchange and audi
 });
 test("OAuth rejects missing browser session, bad CSRF, wrong resource, untrusted client and unsupported scopes",async t=>{
  const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),params=new URLSearchParams({response_type:"code",client_id:f.clientId,redirect_uri:f.redirect,scope:"github:write",state:"state",code_challenge:createPkceChallenge(verifier),code_challenge_method:"S256",resource:f.env.MCP_RESOURCE_URL});
- assert.equal((await fetch(base+"/oauth/authorize?"+params)).status,401);
+ const login=await fetch(base+"/oauth/authorize?"+params,{redirect:"manual"});assert.equal(login.status,302);assert.match(login.headers.get("location"),/^\/auth\/github\?return_to=/);
  params.set("scope","github:read");params.set("resource","https://attacker.example");
  assert.equal((await fetch(base+"/oauth/authorize?"+params,{headers:{cookie:f.cookies}})).status,400);
  params.set("resource",f.env.MCP_RESOURCE_URL);params.set("client_id","https://evil.example/client.json");

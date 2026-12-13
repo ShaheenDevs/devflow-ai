@@ -33,6 +33,7 @@ export function defineModels(sequelize) {
     codeVerifierEncrypted: { type: DataTypes.TEXT, allowNull: true, field: "code_verifier_encrypted" },
     redirectUri: { type: DataTypes.STRING(2048), allowNull: false, field: "redirect_uri" },
     resource: { type: DataTypes.STRING(2048), allowNull: true },
+    returnTo: { type: DataTypes.STRING(8192), allowNull: true, field: "return_to" },
     expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },
     consumedAt: { type: DataTypes.DATE, allowNull: true, field: "consumed_at" },
   }, { ...common, tableName: "oauth_states", updatedAt: false, indexes: [{ fields: ["user_id", "flow"] }, { fields: ["expires_at"] }] });
