@@ -20,7 +20,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | MCP OAuth 2.1, CIMD, metadata, consent, PKCE and token/revoke | ☒ Implemented; live ChatGPT validation pending |
 | Per-user GitHub repository/file/directory/branch/PR reads | ☒ Implemented and CI-tested |
 | Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
-| Link multiple GitHub identities to one DevFlow user | ☒ Implemented |\n| List linked accounts and select primary repository identity | ☒ Implemented; CI verification pending |
+| Link multiple GitHub identities to one DevFlow user | ☒ Implemented |\n| List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
@@ -100,7 +100,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed | Earlier commits |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
 | 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
-| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |\n| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | CI verification pending | Next commit |
+| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |\n| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
