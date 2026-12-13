@@ -10,6 +10,7 @@ import {createPkceChallenge,createOpaqueValue} from "../src/auth/crypto.js";
 function setup(){
  const codes=new Map(),tokens=new Map();
  const models={
+  BrowserSession:{async findOne({where}){return where.sessionIdHash===createHash("sha256").update(session.sessionId).digest("hex")&&where.userId==="user-1"?{userId:"user-1",expiresAt:session.expiresAt}:null}},
   AuthorizationCode:{
    async create(v){codes.set(v.codeHash,{...v,consumedAt:null})},
    async update(v,{where}){const r=codes.get(where.codeHash);if(!r||r.consumedAt!==null||r.clientId!==where.clientId||r.redirectUri!==where.redirectUri||r.resource!==where.resource||!(r.expiresAt>where.expiresAt[Op.gt]))return[0];Object.assign(r,v);return[1]},
