@@ -34,7 +34,7 @@ test("OAuth metadata publishes issuer, CIMD, PKCE and protected resource",async 
  const f=setup(),base=await listen(f.app,t);
  const as=await(await fetch(base+"/.well-known/oauth-authorization-server")).json();
  const pr=await(await fetch(base+"/.well-known/oauth-protected-resource")).json();
- assert.equal(as.issuer,f.env.PUBLIC_BASE_URL);assert.equal(as.code_challenge_methods_supported[0],"S256");assert.equal(as.client_id_metadata_document_supported,true);assert.deepEqual(pr.authorization_servers,[f.env.PUBLIC_BASE_URL]);assert.equal(pr.resource,f.env.MCP_RESOURCE_URL);
+ assert.equal(as.issuer,f.env.PUBLIC_BASE_URL);assert.equal(as.code_challenge_methods_supported[0],"S256");assert.equal(as.client_id_metadata_document_supported,true);assert.ok(as.scopes_supported.includes("github:read"));assert.ok(as.scopes_supported.includes("github:write"));assert.deepEqual(pr.authorization_servers,[f.env.PUBLIC_BASE_URL]);assert.equal(pr.resource,f.env.MCP_RESOURCE_URL);
 });
 test("OAuth authorization consent, issuer response, PKCE token exchange and audience-bound token",async t=>{
  const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),state=createOpaqueValue();
