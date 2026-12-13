@@ -1,35 +1,34 @@
 # Flutter Development Standards
 
-These standards are owner-approved and mandatory. See MASTER_PROMPT.md.
+Owner-approved mandatory standards. See MASTER_PROMPT.md and REFERENCE_AUDIT.md.
 
-## Architecture: Stacked end-to-end
-- Use Flutter/Dart, matching the reference repository's actual Stacked setup.
-- Stacked is the full application architecture, not just a state-management choice.
-- Use View/ViewModel separation, BaseViewModel, StackedView, ViewModelWidget, service locator, dependency injection, Stacked services, routing/navigation, and relevant dialogs, bottom sheets, lifecycle and generated route patterns as appropriate.
-- Follow exact repository versions, generators, route conventions, and service registration style after inspecting source. Do not guess APIs.
-- No competing state-management or routing packages without explicit owner approval.
+## Verified reference baseline
+- Reference: https://github.com/ShaheenDevs/edge_market_flutter
+- Dart SDK >=3.0.3 <4.0.0; stacked ^3.4.0; stacked_services ^1.1.0.
+- Generator tooling: stacked_generator ^1.3.3 and build_runner ^2.4.5.
+- Source-of-truth annotation: lib/app/app.dart with @StackedApp routes, dependencies, bottom sheets, and dialogs.
+- Generated outputs: app.locator.dart, app.router.dart, app.bottomsheets.dart, app.dialogs.dart. Never hand-edit generated outputs.
+- Bootstrap awaits setupLocator(), configures dialogs/bottom sheets, and uses StackedRouter with StackedService navigator key/observer.
+- Existing shared UI: lib/ui/widgets/common; helpers/design constants: lib/ui/common.
+- Reference tests use flutter_test, Mockito, golden_toolkit, service/ViewModel/widget-model tests, and shared test helpers.
+
+## Full Stacked architecture
+Use Stacked as the complete app architecture, not only state management:
+- View/ViewModel separation, StackedView, BaseViewModel, ViewModelWidget.
+- Stacked service locator and dependency registration.
+- Stacked navigation/router with generated typed routes.
+- Stacked dialogs, bottom sheets, lifecycle hooks, and other suitable Stacked facilities.
+- Follow inspected package versions and generated conventions. No competing state management or router without owner approval.
 
 ## Screen and widget organization
-- Every screen/feature view owns a local widgets/ directory for screen-specific components.
-- App-wide reusable widgets live in the shared common widgets directory established by the repository.
-- Build UI from small, reusable widgets. Avoid monolithic screen files and duplicate layouts.
-- Search shared widgets before creating a new one. Promote local widgets to common only when genuinely reused.
-- Preserve design tokens, spacing, typography, colors, responsive behavior, accessibility, and loading/error/empty/success states.
+- Every screen owns a local widgets/ directory for screen-specific components.
+- Shared app-wide widgets belong in the common widgets directory.
+- New work should use consistent widgets/ folder names even if legacy reference folders contain naming inconsistencies.
+- Build UI from small reusable widgets; avoid monolithic build methods and duplicate UI.
+- Search before creating shared widgets; promote local widgets only when genuinely reused.
 
-## Helpers and supporting files
-- Search existing helper functions, extensions, validators, formatters, constants, mixins, and supporting files before adding new code.
-- Reuse existing behavior when contracts match. Avoid duplicate utility methods and speculative abstractions.
-- Keep each helper focused and test it.
+## Helpers and services
+Search existing helper functions, extensions, validators, formatters, constants, mixins, API clients, and supporting files before creating new ones. Keep API/data logic in services and model parsing in models. ViewModels coordinate services; views/widgets focus on presentation.
 
-## Feature implementation
-- Separate models, services, repositories, views, and ViewModels according to the inspected reference.
-- Centralize API handling and dependency registration.
-- Validate input, handle exceptions, and implement real actions; no fake buttons.
-- Add local persistence/offline support only when requirements justify it. Use SQLite/Drift where suitable and app-private file storage.
-- Main backend is the owner's Node.js API and SQL database. Firebase/Supabase are not primary backend choices.
-
-## Quality gates
-- Inspect reference repository and target project before coding.
-- Run dart format, flutter analyze, and relevant Flutter tests when environment permits.
-- Test navigation, dependency registration, loading/error/empty/success states, and feature flows.
-- Record exact commands, outcomes, and blockers in README. Never mark untested features complete.
+## Quality and improvement rules
+Preserve the reference architecture, but do not blindly copy weak implementation details. Improve token lifecycle, API error handling, safe parsing, loading/error/empty/success states, responsive UI, and test coverage. Run dart format, flutter analyze, and relevant tests when available; record exact outcomes.
