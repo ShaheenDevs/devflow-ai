@@ -55,7 +55,7 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   try { client=await getClient(clientId,fetchImpl); } catch { return authError(res,400,"invalid_client"); }
   if(!validRedirect(redirectUri,client))return authError(res,400,"invalid_request");
   const scopes=[...new Set(scopeText.split(/\s+/).filter(Boolean))];
-  if(scopes.some(s=>!SCOPES.has(s)))return authError(res,400,"invalid_scope");
+  if(scopes.some(s=>!SCOPES.has(s))){const target=new URL(redirectUri);target.searchParams.set("error","invalid_scope");target.searchParams.set("state",state);target.searchParams.set("iss",issuer);return noStore(res).redirect(302,target.toString())}
   noStore(res);
   const hidden={client_id:clientId,redirect_uri:redirectUri,state,code_challenge:challenge,resource,scope:scopes.join(" ")};
   const fields=Object.entries(hidden).map(([k,v])=>'<input type="hidden" name="'+escapeHtml(k)+'" value="'+escapeHtml(v)+'">').join("");

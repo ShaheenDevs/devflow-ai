@@ -46,6 +46,6 @@ test("GitHub callback rejects missing, duplicate and unknown state",async t=>{
  const env={NODE_ENV:"test",GITHUB_APP_CLIENT_ID:"id",GITHUB_APP_CALLBACK_URL:"https://devflow.example/auth/github/callback",TOKEN_ENCRYPTION_KEY:key,SESSION_SIGNING_KEY:"s".repeat(64)};
  const app=express();app.use("/auth",createGithubAuthRouter({models,sequelize:{transaction:fn=>fn({})},githubClient:{createAuthorizationUrl:()=>"https://github.com"},env}));
  const server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>server.close(r)));
- const url="http://127.0.0.1:"+server.address().port+"/auth/github/callback";
+ const url="http://127.0.0.1:"+server.address().port+"/auth/github/callback";\n assert.equal((await fetch(origin+"/auth/github?return_to="+encodeURIComponent("https://evil.example/"))).status,400);
  assert.equal((await fetch(url+"?code=x")).status,400);assert.equal((await fetch(url+"?state=a&state=b&code=x")).status,400);assert.equal((await fetch(url+"?state=unknown&code=x")).status,400);
 });

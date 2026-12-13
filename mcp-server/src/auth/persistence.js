@@ -10,6 +10,7 @@ function modelsExist(models, names) { for (const name of names) if (!models?.[na
 
 export async function createOAuthState({ models, state, userId = null, flow = "github_login", codeChallenge, codeVerifier, redirectUri, resource = null, returnTo = null, now = new Date(), encryptionKey = process.env.TOKEN_ENCRYPTION_KEY }) {
   modelsExist(models, ["OAuthState"]); text(state, "OAuth state");
+  if (returnTo !== null && (typeof returnTo !== "string" || returnTo.length > 8192 || !returnTo.startsWith("/oauth/authorize?") || returnTo.startsWith("//") || returnTo.includes("\\\\"))) throw new TypeError("Invalid OAuth return path.");
   if (!FLOWS.has(flow)) throw new TypeError("Unsupported OAuth flow.");
   if (flow === "github_login" ? userId !== null : !userId) throw new TypeError("OAuth state user binding does not match its flow.");
   if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) throw new TypeError("A valid PKCE S256 challenge is required.");
