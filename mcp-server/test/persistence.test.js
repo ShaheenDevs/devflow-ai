@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { Op } from "sequelize";
 import { createOpaqueValue, createPkceChallenge } from "../src/auth/crypto.js";
-import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, connectGithubAccount, rotateGithubCredentials, revokeGithubConnection, decryptGithubCredential, issueMcpAccessToken, validateMcpAccessToken, revokeMcpAccessToken } from "../src/auth/persistence.js";
+import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, connectGithubAccount, linkGithubAccount, createBrowserSessionRecord, revokeBrowserSession, revokeAllBrowserSessions, rotateGithubCredentials, revokeGithubConnection, decryptGithubCredential, issueMcpAccessToken, validateMcpAccessToken, revokeMcpAccessToken } from "../src/auth/persistence.js";
 
 function sequelizeStub() { return { transaction: async (fn) => fn({ LOCK: { UPDATE: "UPDATE" } }) }; }
 function oneTimeModel() {
@@ -70,9 +70,9 @@ test("failed PKCE burns authorization code", async () => {
 test("GitHub credentials are encrypted and account identities are separated", async () => {
   const key = randomBytes(32).toString("base64"); const users = new Map(); const connections = new Map();
   const models = {
-    User: { async findOrCreate({ where, defaults }) { let u = users.get(where.githubUserId); if (!u) { u = { id: "u" + (users.size + 1), ...defaults, update: async (v) => Object.assign(u, v) }; users.set(where.githubUserId, u); } return [u, false]; } },
+    User: { async findOrCreate({ where, defaults }) { let u = users.get(where.githubUserId); if (!u) { u = { id: "u" + (users.size + 1), ...defaults, update: async (v) => Object.assign(u, v) }; users.set(where.githubUserId, u); } return [u, false]; }, async findByPk(id) { return [...users.values()].find(u=>u.id===id)||null; } },
     GithubConnection: {
-      async findOne({ where }) { return [...connections.values()].find(c => c.userId === where[Op.or][0].userId || c.githubUserId === where[Op.or][1].githubUserId) || null; },
+      async findOne({ where }) { return [...connections.values()].find(c => c.githubUserId === String(where.githubUserId)) || null; },
       async create(v) { const c = { id: "c" + (connections.size + 1), ...v, update: async (n) => Object.assign(c, n) }; connections.set(c.id, c); return c; },
     },
   };
@@ -107,4 +107,45 @@ test("MCP bearer tokens are opaque, audience-bound, expiring and revocable", asy
   assert.equal(await validateMcpAccessToken({models,token:issued.accessToken,audience:"https://other.example"}),null);
   assert.equal(await revokeMcpAccessToken({models,token:issued.accessToken}),true);
   assert.equal(await validateMcpAccessToken({models,token:issued.accessToken,audience:"https://devflow.example"}),null);
+});
+
+
+test("a second GitHub identity can be linked to the same DevFlow user but not stolen across users", async () => {
+  const key=randomBytes(32).toString("base64"),users=new Map(),connections=new Map();
+  const models={
+    User:{
+      async findOrCreate({where,defaults}){let u=users.get(where.githubUserId);if(!u){u={id:"u-"+where.githubUserId,...defaults,update:async v=>Object.assign(u,v)};users.set(where.githubUserId,u)}return[u,false]},
+      async findByPk(id){return [...users.values()].find(u=>u.id===id)||null}
+    },
+    GithubConnection:{
+      async findOne({where}){return [...connections.values()].find(c=>c.githubUserId===String(where.githubUserId))||null},
+      async create(v){const c={id:"c"+(connections.size+1),...v,update:async n=>Object.assign(c,n)};connections.set(c.id,c);return c},
+      async update(v,{where}){const row=[...connections.values()].find(c=>c.userId===where.userId&&c.githubUserId===where.githubUserId);if(!row)return[0];Object.assign(row,v);return[1]}
+    }
+  };
+  const owner=await connectGithubAccount({models,githubUser:{id:101,login:"owner"},token:{accessToken:"token-1"},encryptionKey:key});
+  const linked=await linkGithubAccount({models,userId:owner.userId,githubUser:{id:202,login:"secondary"},token:{accessToken:"token-2"},encryptionKey:key});
+  assert.equal(linked.userId,owner.userId);
+  assert.equal(connections.size,2);
+  await assert.rejects(linkGithubAccount({models,userId:"another-user",githubUser:{id:202,login:"secondary"},token:{accessToken:"token-3"},encryptionKey:key}),/not found/);
+  const other=await connectGithubAccount({models,githubUser:{id:303,login:"other"},token:{accessToken:"token-4"},encryptionKey:key});
+  await assert.rejects(linkGithubAccount({models,userId:other.userId,githubUser:{id:202,login:"secondary"},token:{accessToken:"token-5"},encryptionKey:key}),/already linked/);
+});
+
+test("browser sessions are stored as hashes and can be revoked individually or account-wide", async () => {
+  const {createHash}=await import("node:crypto"),rows=new Map();
+  const models={BrowserSession:{
+    async create(v){const row={id:"s"+rows.size,...v};rows.set(v.sessionIdHash,row);return row},
+    async update(v,{where}){let count=0;for(const row of rows.values()){if((!where.userId||row.userId===where.userId)&&(!where.sessionIdHash||row.sessionIdHash===where.sessionIdHash)&&row.revokedAt===null){Object.assign(row,v);count++}}return[count]}
+  }};
+  const sessionId="secret-session-id";
+  await createBrowserSessionRecord({models,userId:"u-1",sessionId,expiresAt:new Date(Date.now()+60000)});
+  const digest=createHash("sha256").update(sessionId).digest("hex");
+  assert.equal(rows.has(sessionId),false);assert.equal(rows.has(digest),true);
+  assert.equal(await revokeBrowserSession({models,userId:"u-2",sessionId}),false);
+  assert.equal(await revokeBrowserSession({models,userId:"u-1",sessionId}),true);
+  await createBrowserSessionRecord({models,userId:"u-1",sessionId:"second",expiresAt:new Date(Date.now()+60000)});
+  await createBrowserSessionRecord({models,userId:"u-2",sessionId:"third",expiresAt:new Date(Date.now()+60000)});
+  assert.equal(await revokeAllBrowserSessions({models,userId:"u-1"}),1);
+  assert.equal([...rows.values()].find(r=>r.userId==="u-2").revokedAt,null);
 });
