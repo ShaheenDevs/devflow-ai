@@ -5,7 +5,7 @@ import { registerRepositoryTools } from "./repository-tools.js";
 export function createMcpServer({models=null,authContext=null,githubApi=null,oauthMetadataUrl="https://devflow.example/.well-known/oauth-protected-resource"}={}) {
   const server = new McpServer({
     name: "devflow-ai",
-    version: "0.4.0",
+    version: "0.6.0",
     websiteUrl: "https://github.com/ShaheenDevs/devflow-ai"
   });
   server.registerTool(
@@ -20,7 +20,7 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
     async () => {
       const status = {
         service: "devflow-ai",
-        version: "0.4.0",
+        version: "0.6.0",
         capabilities: { mcpTransport: "streamable-http", publicStatus: true, githubOAuth: "authorization_server_available_when_configured", authenticatedProfile: true, repositoryTools: githubApi ? "repository_tools_available" : "not_configured" },
         notice: "Repository reads and approval-gated writes use the authenticated developer's own GitHub connection; write operations require github:write and GitHub App permissions."
       };

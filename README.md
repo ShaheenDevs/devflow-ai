@@ -1,8 +1,8 @@
 # DevFlow AI
 
-Public plugin project for Flutter and Node.js developer workflows. Every developer connects their own GitHub account; maintainer credentials are never shared. See references/MASTER_PROMPT.md for the owner workflow.
+Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> Current status: GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads and approval-gated branch/commit/PR workflows are implemented. Live MySQL migrations, real GitHub App permission checks, ChatGPT CIMD and production HTTPS remain unverified.
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. Live MySQL migration/rollback, real GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -16,16 +16,15 @@ Public plugin project for Flutter and Node.js developer workflows. Every develop
 |---|---|
 | Owner standards and reference audits | ☒ Committed |
 | MCP transport and public status | ☒ Implemented and CI-tested |
-| GitHub App OAuth, PKCE, encryption and browser session | ☒ Implemented; live provider verification pending |
-| MySQL/Sequelize OAuth models and migrations | [~] Live MySQL migration/rollback pending |
+| GitHub App OAuth, PKCE and encrypted credentials | ☒ Implemented; live provider verification pending |
 | MCP OAuth 2.1, CIMD, metadata, consent, PKCE and token/revoke | ☒ Implemented; live ChatGPT validation pending |
 | Per-user GitHub repository/file/directory/branch/PR reads | ☒ Implemented and CI-tested |
-| GitHub feature branch creation | ☒ Approval-gated; expected-base SHA |
-| GitHub file commits | ☒ Approval-gated; bounded changes, expected-head SHA, non-force update |
-| GitHub pull-request creation | ☒ Approval-gated; never merges |
-| Existing DevFlow identity linking and server-side logout | ☐ Pending |
+| Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
+| Link multiple GitHub identities to one DevFlow user | ☒ Implemented; secondary account selection for repo tools pending |
+| Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
+| MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
-| Live GitHub App write-permission test | [!] Requires configured app permissions and test account |
+| Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
 
 ## C. Development Progress
@@ -35,8 +34,8 @@ Public plugin project for Flutter and Node.js developer workflows. Every develop
 | MCP baseline and OAuth | ☒ | CI passed |
 | GitHub browser OAuth | ☒ | Mocked-provider CI passed |
 | MCP OAuth 2.1 | ☒ | 32/32 baseline tests passed |
-| GitHub repository reads | ☒ | CI passed |
-| GitHub write automation | [~] | 41/41 CI tests pass |
+| GitHub repository reads and approval-gated writes | ☒ | 41/41 CI tests passed |
+| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |
 | Production integration | [~] | Environment not configured |
 
 ## D. Completed Work
@@ -44,23 +43,30 @@ Public plugin project for Flutter and Node.js developer workflows. Every develop
 - github_create_branch creates only devflow/<slug> from an exact reviewed base SHA.
 - github_commit_files commits 1–20 UTF-8 additions/updates (128 KB/file, 512 KB total) to a DevFlow feature branch only. Requires expected head SHA and non-force ref update.
 - github_create_pull_request opens a PR from a DevFlow feature branch; it never merges.
-- Write tools require github:write, explicit approval input and MCP destructive-write annotations. Every operation uses the authenticated developer's encrypted credential.
+- Write tools require github:write, explicit approval input and MCP destructive-write annotations.
+- A DevFlow user can link additional GitHub identities through POST /auth/github/link. OAuth state binds the link attempt to the existing DevFlow user; an identity already linked to another user is rejected.
+- The original GitHub identity remains the primary repository automation connection. Secondary linked identities can authenticate the same DevFlow user, but selecting/promoting a secondary connection for repository tools is not yet exposed.
+- Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 
 ## E. Pending Work
-1. Verify the latest test suite and fix any failures.
-2. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
-3. Run Sequelize migrations and rollback against isolated MySQL 8; add real-database isolation/concurrency tests.
-4. Implement existing-account linking and server-side session revocation/logout.
-5. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-6. Add audit events, rate limits, monitoring and dependency/security review.
-7. Build Flutter/backend templates from verified reference patterns.
-8. Complete public package validation and OpenAI submission.
+1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
+2. Add a secure UI/API to list linked GitHub identities and promote a selected connection for repository automation.
+3. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
+4. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
+5. Add audit events, rate limits, monitoring and dependency/security review.
+6. Build Flutter/backend templates from verified reference patterns.
+7. Complete public package validation and OpenAI submission.
 
 ## F. API and Tool Documentation
-| Tool | Access | Purpose |
+| Endpoint/tool | Access | Purpose |
 |---|---|---|
+| GET /auth/github | Public OAuth start | Sign in with GitHub |
+| POST /auth/github/link | Browser session + CSRF | Link another GitHub identity to current DevFlow user |
+| GET /auth/github/callback | OAuth state | Complete sign-in or identity linking |
+| POST /auth/logout | Browser session + CSRF | Revoke current browser session |
+| POST /auth/logout/all | Browser session + CSRF | Revoke all browser sessions |
 | devflow_status | noauth | Public service status |
-| devflow_profile | github:read | Connected profile |
+| devflow_profile | github:read | Primary connected GitHub profile |
 | github_list_repositories / github_get_repository | github:read | Repository discovery/details |
 | github_get_file / github_list_directory | github:read | Read repository contents |
 | github_list_branches | github:read | Branch metadata |
@@ -72,7 +78,7 @@ Public plugin project for Flutter and Node.js developer workflows. Every develop
 OAuth endpoints include protected-resource metadata, authorization-server metadata, /oauth/authorize, /oauth/token and /oauth/revoke. mcp.json remains auth:none until a stable production HTTPS origin is selected.
 
 ## G. Database Documentation
-MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include users, GitHub connections, OAuth states, authorization codes, access tokens and security audit events. State/code/access-token values are SHA-256 hashed; GitHub tokens and temporary PKCE verifiers are encrypted.
+MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include users, multiple github_connections per user, browser_sessions, OAuth states, authorization codes, access tokens and security audit events. Only hashes of session IDs, OAuth state, authorization codes and MCP access tokens are stored. GitHub tokens and temporary PKCE verifiers are encrypted. The primary GitHub connection is explicitly marked.
 
 ## H. Installation and Setup
 - Requires Node.js 20+ and MySQL 8+ for authenticated features.
@@ -82,10 +88,10 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - Never commit production secrets or paste them into chat.
 
 ## I. Known Issues and Limitations
-- Live MySQL migrations, real GitHub App login/write permissions and live ChatGPT CIMD are unverified.
+- Live MySQL migration/rollback, real GitHub App login/write permissions and live ChatGPT CIMD are unverified.
+- Secondary GitHub identities are linked to the DevFlow user but repository tools continue using the explicitly marked primary connection until account selection/promotion is implemented.
+- Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
-- MCP destructive-write annotations and github:write consent are required. Literal approval input is an additional safeguard, not a replacement for client-side approval UX.
-- Existing-account linking and server-side browser-session revocation remain pending.
 - No production deployment, external security audit or public listing has occurred.
 
 ## J. Development History
@@ -93,8 +99,8 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 |---|---|---|---|
 | 2026-12-13 | Standards and reference audit | Master Prompt, Stacked and backend standards | Reviewed |
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests |
-| 2026-12-13 | GitHub repository reads | Per-user repository/file/branch/PR reads | CI passed |
-| 2026-12-13 | GitHub write automation | Approval-gated branch/commit/PR tools | 41/41 CI tests pass |
+| 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests |
+| 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -102,10 +108,10 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] Per-user GitHub OAuth and encrypted credential lifecycle
 - [x] Read-only repository/file/branch/PR tools
 - [x] Approval-gated branch, file-commit and PR tools
-- [ ] Latest GitHub Actions run passes (41/41)
+- [x] GitHub identity linking and browser-session revocation
 - [ ] Live MySQL migration/integration and rollback
+- [ ] Secondary GitHub connection selection/promotion
 - [ ] Live GitHub App read/write permission verification
-- [ ] Existing-account linking and server-side session revocation
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
 - [ ] Security/privacy review and public submission
 
