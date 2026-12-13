@@ -30,7 +30,10 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null } 
     return next();
   });
 
-  app.use(express.json({ limit: "1mb", strict: true }));\n  app.use(express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }));\n\n  if (oauthServerRouter) app.use(oauthServerRouter);
+  app.use(express.json({ limit: "1mb", strict: true }));
+  app.use(express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }));
+
+  if (oauthServerRouter) app.use(oauthServerRouter);
 
   if (githubAuthRouter) app.use("/auth", githubAuthRouter);
 
