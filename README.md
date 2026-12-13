@@ -23,18 +23,17 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 
 | Feature | Status |
 |---|---|
-| Repository and package scaffold | [~] Committed; release validation pending |
 | Owner Master Prompt and standards | ☒ Committed |
 | Focused Flutter/Node source audit | ☒ Committed |
 | Nine workflow skills | [~] Initial versions committed |
-| Stateless MCP HTTP transport | [~] Implemented; runtime tests pending |
-| Public read-only status tool | [~] Implemented; protocol integration test pending |
+| Stateless MCP HTTP transport and status tool | [~] Implemented; runtime tests pending |
 | OAuth architecture | ☒ Documented; implementation pending |
 | MCP OAuth 2.1 and GitHub per-user authorization | ☐ Pending |
 | Encrypted per-user credential storage | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
-| HTTP tests and CI workflow | [~] Added; first CI run pending |
+| CI syntax and HTTP tests | [~] Workflow queued; first result pending |
+| Host-header allowlist | [~] Implemented; CI verification pending |
 | Production HTTPS hosting | [!] Domain/provider selection required |
 | Public submission | ☐ Pending |
 
@@ -46,33 +45,22 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 |---|---|---|---|
 | Owner standards | ☒ | Master Prompt, Flutter Stacked/widget/helper, Node standards | Content reviewed |
 | Reference audit | ☒ | Stacked bootstrap/router/services/tests; backend routes/auth/models/migrations | Static source review |
-| MCP baseline | [~] | Stateless HTTP, public status tool, health and error handling | Tests authored |
+| MCP baseline | [~] | Stateless HTTP, status tool, health and error handling | Tests pending |
 | OAuth design | ☒ | MCP and GitHub flows, token isolation, storage, security tests | Design review |
-| CI baseline | [~] | Node 22 syntax checks and HTTP tests | Workflow committed; run pending |
+| CI and host security | [~] | Node 22 checks, HTTP tests, Host-header allowlist | Workflow queued |
 
 ## D. Completed Work
 
-### Owner standards and reference audit
-- Recorded the full owner workflow and Flutter addendum.
-- Verified reference Stacked generator, locator/router, service and ViewModel patterns.
-- Reviewed backend CommonJS/Express/Sequelize conventions and documented weaknesses not to copy.
-- Findings: references/REFERENCE_AUDIT.md.
-
-### MCP transport baseline
-- Added stateless Streamable HTTP at POST /mcp and public read-only devflow_status.
-- Added GET /health, request body limit, method rejection, safe errors, and shutdown handling.
-- Added HTTP tests for health, unsupported methods, oversized payloads, and malformed JSON.
+- Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
+- Added stateless Streamable HTTP at POST /mcp, public read-only devflow_status, health endpoint, body limit, safe errors, and shutdown handling.
+- Added tests for health, Host-header rejection, unsupported methods, oversized payloads, and malformed JSON.
 - Added GitHub Actions CI using Node.js 22.
-
-### OAuth design
-- Separated ChatGPT→DevFlow MCP OAuth from developer→GitHub account authorization.
-- Documented PKCE, resource/audience validation, per-tool security schemes, user isolation, encryption, revocation, and security acceptance tests.
-- Full plan: references/OAUTH_ARCHITECTURE.md.
+- Documented separate MCP OAuth and per-user GitHub authorization flows, PKCE, resource/audience checks, per-tool security schemes, token isolation, encryption, and revocation in references/OAUTH_ARCHITECTURE.md.
 
 ## E. Pending Work
 
 1. Review the first GitHub Actions run and fix any SDK/API or test failures.
-2. Select a public HTTPS hostname and hosting provider. This is required for issuer, resource audience, callbacks, and production manifest URLs.
+2. Select a public HTTPS hostname and hosting provider.
 3. Configure a GitHub App with least-privilege permissions and deployment secrets.
 4. Implement MCP OAuth 2.1 discovery, authorization code + PKCE S256, resource binding, token validation, consent, and per-tool security schemes.
 5. Implement separate GitHub per-user authorization, encrypted token storage, disconnect/revocation, and cross-user isolation.
@@ -90,23 +78,19 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | GET/DELETE | /mcp | None | HTTP 405; stateless endpoint |
 | OAuth | TBD | Not implemented | Discovery and authorization endpoints pending |
 
-No private GitHub data or repository actions are available. mcp.json contains a placeholder HTTPS URL and declares no authentication for the current public status-only server. Do not switch its auth mode to OAuth until the authorization server is implemented.
+No private GitHub data or repository actions are available. mcp.json contains a placeholder HTTPS URL and declares no authentication for the current public status-only server. Do not switch to OAuth until the authorization server is implemented.
 
 ## G. Database Documentation
 
-No production database is implemented. The OAuth plan proposes MySQL + Sequelize by default, with users, OAuth clients/codes/tokens, GitHub connections, one-time states, and audit events. Plaintext credentials/codes are prohibited. See references/OAUTH_ARCHITECTURE.md.
+No production database is implemented. The OAuth plan proposes MySQL + Sequelize by default, with users, OAuth clients/codes/tokens, GitHub connections, one-time states, and audit events. Plaintext credentials/codes are prohibited.
 
 ## H. Installation and Setup
 
-### MCP server
 - Requires Node.js 20+.
 - In mcp-server run npm install, npm test, then npm start.
-- Defaults to HOST=0.0.0.0 and PORT=3000; local development may set HOST=127.0.0.1.
+- Defaults to HOST=0.0.0.0 and PORT=3000. Set ALLOWED_HOSTS to exact comma-separated hostnames; local defaults are localhost, 127.0.0.1, and ::1.
 - Health: GET /health. MCP: POST /mcp.
 - Current status tool does not connect to GitHub.
-
-### Verification
-HTTP tests and a GitHub Actions workflow are committed. Until the workflow completes successfully, tests must be treated as not yet passing.
 
 ## I. Known Issues and Limitations
 
@@ -114,7 +98,7 @@ HTTP tests and a GitHub Actions workflow are committed. Until the workflow compl
 - Only a public read-only status tool is exposed.
 - Production HTTPS hostname/provider is not selected.
 - mcp.json URL remains a placeholder.
-- No lockfile yet; dependency resolution in CI is not currently pinned.
+- No lockfile yet; dependency resolution in CI is not pinned.
 - Privacy notice is a draft.
 - No production hosting, security audit, or public listing has occurred.
 
@@ -126,13 +110,13 @@ HTTP tests and a GitHub Actions workflow are committed. Until the workflow compl
 | 2026-12-13 | Reference audit | Stacked and backend source review | Static review | See commit history |
 | 2026-12-13 | MCP baseline | Stateless HTTP and status tool | Authored, not executed | See commit history |
 | 2026-12-13 | OAuth design | Separate flows and security requirements | Design review | See commit history |
-| 2026-12-13 | CI baseline | Node 22 workflow and malformed JSON test | First run pending | See commit history |
+| 2026-12-13 | CI and host security | Node 22 workflow and Host-header allowlist | Workflow pending | See commit history |
 
 ## Release checklist
 - [x] Owner standards and reference audit recorded
 - [~] MCP transport/status tool implemented; tests pending
 - [x] OAuth architecture documented
-- [~] CI workflow committed; first run pending
+- [~] CI workflow and Host-header allowlist committed; verification pending
 - [ ] Public HTTPS hostname and hosting selected
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user authorization and token isolation verified

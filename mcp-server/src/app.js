@@ -2,10 +2,34 @@ import express from "express";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { createMcpServer } from "./mcp/server.js";
 
+function allowedHostnames() {
+  const configured = process.env.ALLOWED_HOSTS || "localhost,127.0.0.1,::1";
+  return new Set(configured.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean));
+}
+
+function requestHostname(hostHeader) {
+  if (!hostHeader || /[\s/@\\]/.test(hostHeader)) return null;
+  try {
+    return new URL("http://" + hostHeader).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  } catch {
+    return null;
+  }
+}
+
 export function createApp() {
   const app = express();
+  const hosts = allowedHostnames();
   app.disable("x-powered-by");
   app.disable("etag");
+
+  app.use((req, res, next) => {
+    const hostname = requestHostname(req.get("host"));
+    if (!hostname || !hosts.has(hostname)) {
+      return res.status(403).json({ error: "host_not_allowed" });
+    }
+    return next();
+  });
+
   app.use(express.json({ limit: "1mb", strict: true }));
 
   app.get("/health", (_req, res) => {
