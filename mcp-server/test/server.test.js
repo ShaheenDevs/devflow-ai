@@ -30,6 +30,16 @@ test("requests with an untrusted Host header are rejected", async () => {
   });
 });
 
+
+test("malformed Host headers are rejected", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(baseUrl + "/health", { headers: { host: "localhost?attacker.invalid" } });
+    const body = await response.json();
+    assert.equal(response.status, 403);
+    assert.deepEqual(body, { error: "host_not_allowed" });
+  });
+});
+
 test("MCP endpoint rejects non-POST methods", async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(baseUrl + "/mcp");

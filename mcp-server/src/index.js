@@ -7,6 +7,14 @@ const httpServer = app.listen(port, host, () => {
   console.log("DevFlow AI MCP server listening on " + host + ":" + port);
 });
 
-function shutdown() { httpServer.close(() => process.exit(0)); }
+httpServer.headersTimeout = 15_000;
+httpServer.requestTimeout = 120_000;
+httpServer.keepAliveTimeout = 5_000;
+httpServer.maxRequestsPerSocket = 1_000;
+
+function shutdown() {
+  httpServer.close(() => process.exit(0));
+}
+
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);

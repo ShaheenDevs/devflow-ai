@@ -33,7 +33,7 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | GitHub repository/file/PR tools | ☐ Pending |
 | Flutter and Node templates | ☐ Pending |
 | CI syntax and HTTP tests | [~] Workflow queued; first result pending |
-| Host-header allowlist | [~] Implemented; CI verification pending |
+| Host-header allowlist and HTTP timeouts | [~] Implemented; CI verification pending |
 | Production HTTPS hosting | [!] Domain/provider selection required |
 | Public submission | ☐ Pending |
 
@@ -53,7 +53,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.
 - Added stateless Streamable HTTP at POST /mcp, public read-only devflow_status, health endpoint, body limit, safe errors, and shutdown handling.
-- Added tests for health, Host-header rejection, unsupported methods, oversized payloads, and malformed JSON.
+- Added tests for health, valid/malformed Host-header rejection, unsupported methods, oversized payloads, and malformed JSON. Added bounded HTTP server timeouts.
 - Added GitHub Actions CI using Node.js 22.
 - Documented separate MCP OAuth and per-user GitHub authorization flows, PKCE, resource/audience checks, per-tool security schemes, token isolation, encryption, and revocation in references/OAUTH_ARCHITECTURE.md.
 
