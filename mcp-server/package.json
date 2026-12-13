@@ -1,18 +1,21 @@
 {
   "name": "@shaheendevs/devflow-ai-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "DevFlow AI remote MCP server scaffold",
-  "engines": { "node": ">=20" },
+  "description": "DevFlow AI remote MCP server",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "test": "node --test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "express": "^5.1.0",
-    "zod": "^3.24.0"
+    "zod": "^4.2.0"
   }
 }
