@@ -1,6 +1,6 @@
 # OAuth Architecture
 
-Status: GitHub browser OAuth, multiple linked GitHub identities, server-side browser-session revocation and MCP OAuth 2.1 are implemented. Live MySQL, real ChatGPT CIMD and production HTTPS remain pending.
+Status: GitHub browser OAuth, multiple linked GitHub identities, server-side browser-session revocation and MCP OAuth 2.1 are implemented. MySQL 8 migration/rollback and database concurrency are CI-verified. Real GitHub App permissions, ChatGPT CIMD and production HTTPS remain pending.
 
 ## 1. OpenAI host → DevFlow AI
 ChatGPT/Codex is the OAuth client. DevFlow AI is the authorization server and MCP resource server.
@@ -42,8 +42,7 @@ Write (all require github:write, explicit approval input and MCP destructive-wri
 - Owner/repository, branch names, file paths, pagination, refs, output size and file counts are validated.
 - No user ID, login, token or arbitrary API URL is accepted in tool arguments.
 - No file deletion, force-push, direct default/protected branch updates or PR merge is exposed.
-- Live MySQL migration/rollback and real database concurrency/isolation tests.
-- Real GitHub App authorization with Contents and Pull requests read/write permissions.
+- Real GitHub App authorization with Contents and Pull requests read/write permissions (see `GITHUB_APP_SETUP.md`).
 - Live ChatGPT CIMD and MCP Inspector validation.
 - Production HTTPS hostname, exact callback and manifest OAuth URLs.
 - Secondary GitHub connection selection/promotion, rate limits, audit monitoring and external security review.

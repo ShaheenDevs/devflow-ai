@@ -28,10 +28,10 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 - Supply DB credentials through process environment variables; the CLI does not implicitly load `.env`.
 
 ## Explicit limitations
-- Live MySQL migration/rollback and real GitHub App permission tests remain pending.
+- MySQL 8 migration/rollback and concurrent OAuth persistence tests pass CI. Real GitHub App permission tests remain pending until the App, deployment secrets and sandbox test account are configured.
 - Browser logout does not revoke existing MCP OAuth bearer tokens; those are revoked through /oauth/revoke or expire after one hour.
 - Production HTTPS hostname and OAuth manifest endpoints are not configured; mcp.json remains a placeholder with auth:none.
-- Live GitHub App permissions and live ChatGPT CIMD have not been verified.
+- Live GitHub App permissions and live ChatGPT CIMD have not been verified. Follow `references/GITHUB_APP_SETUP.md` before enabling production OAuth.
 - No file deletion, force-push, default/protected branch updates or PR merge tools are exposed.
 - Do not deploy as production-ready until database, provider, TLS, security and operational release gates are complete.
 

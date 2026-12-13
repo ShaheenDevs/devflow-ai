@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). The npm v3 lockfile is committed; CI is switching to clean `npm ci` installs. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). The npm v3 lockfile is committed; CI is switching to clean `npm ci` installs. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified; see [GitHub App setup and verification](references/GITHUB_APP_SETUP.md).
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -67,7 +67,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 1. Verify clean `npm ci` installs and npm audit using the committed lockfile.
 2. Add real-database concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
 3. Build Flutter/backend templates from verified reference patterns.
-4. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
+4. Configure and live-test GitHub App repository Contents read/write and Pull requests read/write permissions against a dedicated sandbox repository (see [setup guide](references/GITHUB_APP_SETUP.md)).
 5. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
 6. Add distributed rate-limit storage and operational monitoring.
 7. Complete public package validation and OpenAI submission.

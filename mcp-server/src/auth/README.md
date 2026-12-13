@@ -1,6 +1,6 @@
 # Authentication implementation notes
 
-GitHub browser sign-in, multi-identity linking and server-side browser-session lifecycle are implemented. DevFlow MCP OAuth 2.1 is implemented. Live MySQL and production OAuth validation remain release gates.
+GitHub browser sign-in, multi-identity linking and server-side browser-session lifecycle are implemented. DevFlow MCP OAuth 2.1 is implemented. MySQL 8 migrations/rollback and real database OAuth concurrency are CI-verified. Live GitHub App and production OAuth validation remain release gates.
 
 ## Browser OAuth endpoints
 - GET /auth/github creates a one-time state and PKCE S256 pair, stores the state hash and encrypted verifier, then redirects to GitHub.
@@ -34,4 +34,4 @@ When PUBLIC_BASE_URL, database settings and SESSION_SIGNING_KEY are configured, 
 Configure the GitHub App with repository Contents read/write and Pull requests read/write permissions, then have the developer authorize the app. The github:write MCP scope alone does not grant GitHub permissions. GitHub may reject a write if the connected user cannot write to the selected repository.
 
 ## Verification boundaries
-CI tests cover account linking, cross-user identity collision rejection, server-side session persistence/revocation, CSRF, OAuth metadata/PKCE/token lifecycle and per-user credential isolation. Live MySQL migration/rollback, real GitHub App permissions, production TLS/proxy, ChatGPT CIMD and session concurrency remain deployment gates.
+CI tests cover account linking, cross-user identity collision rejection, server-side session persistence/revocation, CSRF, OAuth metadata/PKCE/token lifecycle and per-user credential isolation. Real GitHub App permissions, production TLS/proxy and ChatGPT CIMD remain deployment gates. See `references/GITHUB_APP_SETUP.md` for the required live provider test.
