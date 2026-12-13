@@ -10,7 +10,7 @@ function oneTimeModel() {
   const rows = new Map();
   return {
     rows,
-    async create(v) { const row = { id: String(rows.size + 1), ...v }; rows.set(v.stateHash || v.codeHash, row); return row; },
+    async create(v) { const row = { id: String(rows.size + 1), consumedAt: null, ...v }; rows.set(v.stateHash || v.codeHash, row); return row; },
     async update(v, { where }) {
       const key = where.stateHash || where.codeHash; const row = rows.get(key); const gt = where.expiresAt?.[Op.gt];
       if (!row || row.consumedAt !== null || (where.flow && row.flow !== where.flow) || (where.clientId && row.clientId !== where.clientId) || (where.redirectUri && row.redirectUri !== where.redirectUri) || (where.resource && row.resource !== where.resource) || (gt && !(row.expiresAt > gt))) return [0];
@@ -72,7 +72,7 @@ test("GitHub credentials are encrypted and account identities are separated", as
 
 test("refresh rotation rejects replay and disconnect erases stored secrets", async () => {
   const key = randomBytes(32).toString("base64"); const row = { userId: "u", revokedAt: null, encryptedRefreshToken: "old", encryptedAccessToken: "old" };
-  const models = { GithubConnection: { async update(values, { where }) { if (row.userId !== where.userId || row.revokedAt !== where.revokedAt || row.encryptedRefreshToken !== where.encryptedRefreshToken) return [0]; Object.assign(row, values); return [1]; } } };
+  const models = { GithubConnection: { async update(values, { where }) { if (row.userId !== where.userId || row.revokedAt !== where.revokedAt || (Object.hasOwn(where, "encryptedRefreshToken") && row.encryptedRefreshToken !== where.encryptedRefreshToken)) return [0]; Object.assign(row, values); return [1]; } } };
   await rotateGithubCredentials({ models, userId: "u", previousEncryptedRefreshToken: "old", token: { accessToken: "new-a", refreshToken: "new-r" }, encryptionKey: key });
   assert.equal(decryptGithubCredential(row.encryptedAccessToken, key), "new-a");
   await assert.rejects(rotateGithubCredentials({ models, userId: "u", previousEncryptedRefreshToken: "old", token: { accessToken: "replay" }, encryptionKey: key }), /changed or were revoked/);
