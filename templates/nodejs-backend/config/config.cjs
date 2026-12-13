@@ -1,6 +1,11 @@
 require("dotenv").config();
 
 const { createDatabaseConfig } = require("./database");
-const config = createDatabaseConfig(process.env);
+const { database, username, password, options } = createDatabaseConfig(process.env);
+const environmentConfig = { database, username, password, ...options };
 
-module.exports = { development: config, test: config, production: config };
+module.exports = {
+  development: environmentConfig,
+  test: environmentConfig,
+  production: environmentConfig,
+};

@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - 'mcp-server/**'
+      - 'templates/**'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'mcp-server/**'
+      - 'templates/**'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -66,3 +68,77 @@ jobs:
       - name: Run MySQL 8 migration integration tests
         working-directory: mcp-server
         run: npm run test:db
+
+  node-template:
+    name: Node.js template checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-root-password
+          MYSQL_DATABASE: template_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptest-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: template_test
+      DB_USERNAME: root
+      DB_PASSWORD: test-root-password
+      DB_DIALECT: mysql
+      JWT_SECRET: test-only-secret-that-is-long-enough-for-ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install template dependencies
+        working-directory: templates/nodejs-backend
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Check template JavaScript syntax
+        working-directory: templates/nodejs-backend
+        run: |
+          find . -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Test Node.js template
+        working-directory: templates/nodejs-backend
+        run: npm test
+      - name: Apply and roll back template migrations
+        working-directory: templates/nodejs-backend
+        run: |
+          npm run db:migrate
+          npm run db:migrate:undo
+
+  flutter-template:
+    name: Flutter Stacked template checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Flutter dependencies
+        working-directory: templates/flutter-project
+        run: flutter pub get
+      - name: Generate Stacked routing and services
+        working-directory: templates/flutter-project
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze Flutter template
+        working-directory: templates/flutter-project
+        run: flutter analyze
+      - name: Test Flutter template
+        working-directory: templates/flutter-project
+        run: flutter test

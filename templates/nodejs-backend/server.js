@@ -1,7 +1,6 @@
 require("dotenv").config();
 
 const { createApp } = require("./app");
-const { sequelize, User } = require("./models");
 
 async function start() {
   if (!process.env.DB_NAME || !process.env.DB_USERNAME || !process.env.DB_HOST) {
@@ -11,7 +10,10 @@ async function start() {
     throw new Error("JWT_SECRET must contain at least 32 bytes.");
   }
 
+  // Load Sequelize only after environment validation.
+  const { sequelize, User } = require("./models");
   await sequelize.authenticate();
+
   const app = createApp({ models: { User } });
   const port = Number(process.env.PORT || 7000);
   const server = app.listen(port, () => process.stdout.write(`API listening on port ${port}\n`));
