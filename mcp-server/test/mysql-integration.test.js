@@ -90,7 +90,9 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
         "INSERT INTO github_connections (id, user_id, github_user_id, token_key_version, connected_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         { replacements: ["44444444-4444-4444-8444-444444444444", userId, "700002", "v1", now, now, now] },
       ),
-      /Duplicate entry/,
+      (error) =>
+        error.name === "SequelizeUniqueConstraintError" ||
+        /Duplicate entry/.test(error.message),
     );
 
     await sequelize.query(
