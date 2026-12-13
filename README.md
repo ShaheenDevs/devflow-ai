@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI now runs a high-severity npm dependency audit. Live MySQL migration/rollback, real GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI now runs a high-severity npm dependency audit. The first MySQL 8 run exposed and identified a foreign-key/index migration defect; its fix is committed for re-verification. Real GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified.
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -27,7 +27,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
-| MySQL/Sequelize migration and rollback | [~] MySQL 8 CI integration added; first run pending |
+| MySQL/Sequelize migration and rollback | [~] MySQL foreign-key/index compatibility fix added; CI rerun pending |
 | Flutter and Node templates | ☐ Pending |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
@@ -56,10 +56,10 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - The original GitHub identity remains primary by default. github_list_connections lists linked identities; github_set_primary_connection selects the account used by repository automation, with github:write and explicit approval.
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 - Sequelize CLI migration scripts explicitly target mcp-server/src/db/migrations and provide a migration-status command; database credentials must be present in the process environment.
-- CI audits the complete npm dependency tree with `npm audit --audit-level=high`, checks JavaScript syntax and runs unit tests, then applies the full schema to an isolated MySQL 8 service, checks uniqueness and cascade constraints, and rolls every migration back.
+- CI audits the complete npm dependency tree with `npm audit --audit-level=high`, checks JavaScript syntax and runs unit tests, then applies the full schema to an isolated MySQL 8 service, checks uniqueness, foreign-key support indexes and cascade constraints, and rolls every migration back. The initial live run identified a MySQL rule preventing removal of an index used by a foreign key; the migration now replaces the constraint and supporting index safely before retry.
 
 ## E. Pending Work
-1. Add deeper real-database transaction/concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
+1. Verify the corrected MySQL migration and rollback on CI; then add deeper real-database transaction/concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
 2. Add a committed npm lockfile and automated dependency update policy; current CI audits the resolved dependency tree.
 3. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
 4. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
@@ -100,7 +100,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - Never commit production secrets or paste them into chat.
 
 ## I. Known Issues and Limitations
-- Real MySQL 8 migration, schema constraints and rollback CI verification is pending; production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
+- The initial MySQL 8 run found a foreign-key/index migration incompatibility; the corrective migration is pending CI verification. Production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
 - CI currently resolves npm dependencies without a committed package-lock.json; the audit checks the resolved tree for each run but exact dependency reproducibility is still pending.
