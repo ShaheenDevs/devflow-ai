@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "devflow": {
+      "type": "streamable-http",
+      "url": "https://REPLACE-WITH-PRODUCTION-HOST.example/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://REPLACE-WITH-PRODUCTION-HOST.example/oauth/authorize",
+            "tokenUrl": "https://REPLACE-WITH-PRODUCTION-HOST.example/oauth/token",
+            "client": {
+              "mode": "dynamic"
+            },
+            "registrationUrl": "https://REPLACE-WITH-PRODUCTION-HOST.example/oauth/register"
+          }
+        }
+      }
+    }
+  }
+}
