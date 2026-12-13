@@ -1,0 +1,26 @@
+{
+  "name": "devflow-express-sequelize-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CommonJS Express and Sequelize REST API starter",
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "db:migrate": "sequelize-cli db:migrate --config config/config.cjs --migrations-path migrations",
+    "db:migrate:status": "sequelize-cli db:migrate:status --config config/config.cjs --migrations-path migrations",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo --config config/config.cjs --migrations-path migrations"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.15.3",
+    "sequelize": "^6.37.7"
+  },
+  "devDependencies": { "sequelize-cli": "^6.6.3" }
+}
