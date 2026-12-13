@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import { createApp } from "../src/app.js";
 
 async function withServer(callback) {
@@ -8,6 +9,20 @@ async function withServer(callback) {
   const address = server.address();
   try { await callback("http://127.0.0.1:" + address.port); }
   finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
+}
+
+function getWithHostHeader(baseUrl, hostHeader) {
+  const url = new URL(baseUrl);
+  return new Promise((resolve, reject) => {
+    const request = http.request({ hostname: url.hostname, port: url.port, path: "/health", method: "GET", headers: { host: hostHeader } }, (response) => {
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk) => { body += chunk; });
+      response.on("end", () => resolve({ status: response.statusCode, body: JSON.parse(body) }));
+    });
+    request.on("error", reject);
+    request.end();
+  });
 }
 
 test("health reports MCP readiness without claiming GitHub OAuth readiness", async () => {
@@ -23,20 +38,17 @@ test("health reports MCP readiness without claiming GitHub OAuth readiness", asy
 
 test("requests with an untrusted Host header are rejected", async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(baseUrl + "/health", { headers: { host: "attacker.invalid" } });
-    const body = await response.json();
+    const response = await getWithHostHeader(baseUrl, "attacker.invalid");
     assert.equal(response.status, 403);
-    assert.deepEqual(body, { error: "host_not_allowed" });
+    assert.deepEqual(response.body, { error: "host_not_allowed" });
   });
 });
 
-
 test("malformed Host headers are rejected", async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(baseUrl + "/health", { headers: { host: "localhost?attacker.invalid" } });
-    const body = await response.json();
+    const response = await getWithHostHeader(baseUrl, "localhost?attacker.invalid");
     assert.equal(response.status, 403);
-    assert.deepEqual(body, { error: "host_not_allowed" });
+    assert.deepEqual(response.body, { error: "host_not_allowed" });
   });
 });
 
