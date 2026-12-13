@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { issueAuthorizationCode, consumeAuthorizationCode, issueMcpAccessToken, revokeMcpAccessToken } from "./persistence.js";
 import { readBrowserSession } from "./session.js";
 
-const SCOPES = new Set(["github:read"]);
+const SCOPES = new Set(["github:read","github:write"]);
 const text = (value) => typeof value === "string" && value.length > 0 ? value : null;
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const noStore = (res) => res.set({ "Cache-Control":"no-store", Pragma:"no-cache", "Referrer-Policy":"no-referrer" });

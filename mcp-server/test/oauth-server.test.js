@@ -56,7 +56,7 @@ test("OAuth authorization consent, issuer response, PKCE token exchange and audi
  assert.equal((await fetch(base+"/protected",{headers:{authorization:"Bearer "+body.access_token}})).status,401);
 });
 test("OAuth rejects missing browser session, bad CSRF, wrong resource, untrusted client and unsupported scopes",async t=>{
- const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),params=new URLSearchParams({response_type:"code",client_id:f.clientId,redirect_uri:f.redirect,scope:"github:write",state:"state",code_challenge:createPkceChallenge(verifier),code_challenge_method:"S256",resource:f.env.MCP_RESOURCE_URL});
+ const f=setup(),base=await listen(f.app,t),verifier=createOpaqueValue(48),params=new URLSearchParams({response_type:"code",client_id:f.clientId,redirect_uri:f.redirect,scope:"github:admin",state:"state",code_challenge:createPkceChallenge(verifier),code_challenge_method:"S256",resource:f.env.MCP_RESOURCE_URL});
  const login=await fetch(base+"/oauth/authorize?"+params,{redirect:"manual"});assert.equal(login.status,302);assert.match(login.headers.get("location"),/^\/auth\/github\?return_to=/);
  params.set("scope","github:read");params.set("resource","https://attacker.example");
  assert.equal((await fetch(base+"/oauth/authorize?"+params,{headers:{cookie:f.cookies}})).status,400);

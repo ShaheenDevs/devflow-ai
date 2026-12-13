@@ -114,7 +114,7 @@ export function decryptGithubCredential(envelope, encryptionKey) { return decryp
 
 export async function issueMcpAccessToken({models,userId,clientId,audience,scopes=[],now=new Date(),ttlSeconds=3600}) {
   modelsExist(models,["AccessToken"]); text(userId,"User ID"); text(clientId,"Client ID"); text(audience,"Token audience");
-  if(!Array.isArray(scopes)||scopes.some(s=>!["github:read"].includes(s)))throw new TypeError("Unsupported OAuth scope.");
+  if(!Array.isArray(scopes)||scopes.some(s=>!["github:read","github:write"].includes(s)))throw new TypeError("Unsupported OAuth scope.");
   const accessToken=createOpaqueValue(32);
   await models.AccessToken.create({tokenHash:hash(accessToken),userId,clientId,audience,scopes:[...new Set(scopes)],expiresAt:expires(now,ttlSeconds*1000),revokedAt:null});
   return {accessToken,expiresIn:ttlSeconds};
