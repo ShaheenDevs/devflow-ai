@@ -1,12 +1,10 @@
 {
   "name": "@shaheendevs/devflow-ai-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "DevFlow AI remote MCP server",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
@@ -22,7 +20,5 @@
     "sequelize": "^6.37.7",
     "zod": "^4.2.0"
   },
-  "devDependencies": {
-    "sequelize-cli": "^6.6.3"
-  }
+  "devDependencies": { "sequelize-cli": "^6.6.3" }
 }

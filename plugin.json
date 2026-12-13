@@ -1,20 +1,11 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "devflow-ai",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Developer workflow skills for Flutter and Node.js projects with per-user GitHub OAuth and MCP authorization.",
-  "author": {
-    "name": "ShaheenDevs",
-    "url": "https://github.com/ShaheenDevs"
-  },
+  "author": { "name": "ShaheenDevs", "url": "https://github.com/ShaheenDevs" },
   "homepage": "https://github.com/ShaheenDevs/devflow-ai",
   "repository": "https://github.com/ShaheenDevs/devflow-ai",
   "license": "MIT",
-  "keywords": [
-    "flutter",
-    "nodejs",
-    "github",
-    "developer-tools",
-    "code-review"
-  ]
+  "keywords": ["flutter", "nodejs", "github", "developer-tools", "code-review"]
 }
