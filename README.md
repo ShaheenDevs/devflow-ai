@@ -36,7 +36,8 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | GitHub browser OAuth | ☒ | Mocked-provider CI passed |
 | MCP OAuth 2.1 | ☒ | 32/32 baseline tests passed |
 | GitHub repository reads and approval-gated writes | ☒ | 41/41 CI tests passed |
-| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |\n| GitHub connection management | ☒ | 47/47 CI tests passed |
+| Account linking and browser-session lifecycle | ☒ | 45/45 CI tests passed |
+| GitHub connection management | ☒ | 47/47 CI tests passed |
 | Production integration | [~] | Environment not configured |
 
 ## D. Completed Work
