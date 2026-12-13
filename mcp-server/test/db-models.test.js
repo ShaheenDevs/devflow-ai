@@ -19,7 +19,7 @@ test("OAuth persistence models define unique user and token boundaries", async (
     assert.equal(models.AccessToken.rawAttributes.tokenHash.unique, true);
     assert.equal(models.AccessToken.rawAttributes.audience.allowNull, false);
     assert.equal(models.AuditEvent.rawAttributes.metadata.type.key, "JSON");
-    assert.equal(models.GithubConnection.associations.User.associationType, "BelongsTo");
+    assert.equal(models.GithubConnection.associations.DevflowUser.associationType, "BelongsTo");
   } finally {
     await sequelize.close();
   }
