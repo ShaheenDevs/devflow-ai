@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createHash } from "node:crypto";
 import { issueAuthorizationCode, consumeAuthorizationCode, issueMcpAccessToken, revokeMcpAccessToken } from "./persistence.js";
 import { readActiveBrowserSession } from "./session.js";
+import { recordSecurityAudit } from "../security/audit.js";
 
 const SCOPES = new Set(["github:read","github:write"]);
 const text = (value) => typeof value === "string" && value.length > 0 ? value : null;
@@ -73,9 +74,10 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   const scopes=[...new Set(String(scopeText).split(/\s+/).filter(Boolean))];
   if(scopes.some(s=>!SCOPES.has(s)))return authError(res,400,"invalid_scope");
   const target=new URL(redirectUri);target.searchParams.set("state",state);target.searchParams.set("iss",issuer);
-  if(decision!=="approve"){target.searchParams.set("error","access_denied");return noStore(res).redirect(302,target.toString())}
+  if(decision!=="approve"){await recordSecurityAudit({models,userId:session.userId,eventType:"oauth.consent.denied",outcome:"denied",metadata:{client:"chatgpt"}});target.searchParams.set("error","access_denied");return noStore(res).redirect(302,target.toString())}
   try{
    const issued=await issueAuthorizationCode({models,userId:session.userId,clientId,redirectUri,resource,codeChallenge:challenge,scopes,sequelize});
+   await recordSecurityAudit({models,userId:session.userId,eventType:"oauth.consent.approved",outcome:"success",metadata:{scopeCount:scopes.length}});
    target.searchParams.set("code",issued.code);
    return noStore(res).redirect(302,target.toString());
   }catch{return authError(res,500,"server_error")}
@@ -88,12 +90,13 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   try{
    const identity=await consumeAuthorizationCode({models,sequelize,code,clientId,redirectUri,resource:requestedResource,codeVerifier:verifier});
    const token=await issueMcpAccessToken({models,userId:identity.userId,clientId,audience:resource,scopes:identity.scopes});
+   await recordSecurityAudit({models,userId:identity.userId,eventType:"oauth.token.issued",outcome:"success",metadata:{scopeCount:identity.scopes.length}});
    return noStore(res).status(200).json({access_token:token.accessToken,token_type:"Bearer",expires_in:token.expiresIn,scope:identity.scopes.join(" ")});
   }catch{return authError(res,400,"invalid_grant")}
  });
  router.post("/oauth/revoke",async(req,res)=>{
   const token=text(req.body?.token);
-  if(token)await revokeMcpAccessToken({models,token}).catch(()=>{});
+  if(token){const revoked=await revokeMcpAccessToken({models,token}).catch(()=>false);await recordSecurityAudit({models,eventType:"oauth.token.revocation_requested",outcome:"success",metadata:{revoked}});}
   return noStore(res).status(200).send("");
  });
  return router;

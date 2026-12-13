@@ -2,6 +2,7 @@ import express from "express";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { createMcpServer } from "./mcp/server.js";
 import { validateMcpAccessToken } from "./auth/persistence.js";
+import { createRateLimiter } from "./security/rate-limit.js";
 
 function allowedHostnames() {
   const configured = process.env.ALLOWED_HOSTS || "localhost,127.0.0.1,::1";
@@ -34,14 +35,14 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
   app.use(express.json({ limit: "1mb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }));
 
-  if (oauthServerRouter) app.use(oauthServerRouter);
-  if (githubAuthRouter) app.use("/auth", githubAuthRouter);
+  if (oauthServerRouter) { app.use("/oauth", createRateLimiter({ windowMs: 60_000, max: 30 })); app.use("/oauth", oauthServerRouter); }
+  if (githubAuthRouter) { app.use("/auth", createRateLimiter({ windowMs: 15 * 60_000, max: 20 })); app.use("/auth", githubAuthRouter); }
 
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: githubAuthRouter ? "browser_flow_enabled" : "not_configured", mcpOAuth: oauthServerRouter ? "authorization_server_enabled" : "not_configured", repositoryTools: githubApi ? "repository_tools_available" : "not_configured" });
   });
 
-  app.post("/mcp", async (req, res) => {
+  app.post("/mcp", createRateLimiter({ windowMs: 60_000, max: 120 }), async (req, res) => {
     let identity = null;
     const authorization = req.get("authorization") || "";
     if (authorization) {

@@ -78,3 +78,17 @@ test("malformed JSON is rejected without leaking parser details", async () => {
     assert.deepEqual(body, { error: "invalid_json" });
   });
 });
+
+test("rate limiter returns 429 and Retry-After after the configured request count",async()=>{
+ const {createRateLimiter}=await import("../src/security/rate-limit.js");
+ const express=(await import("express")).default,app=express();
+ app.use("/limited",createRateLimiter({windowMs:5000,max:2,keyGenerator:()=>"test-client"}));
+ app.get("/limited",(_req,res)=>res.status(200).json({ok:true}));
+ const server=app.listen(0,"127.0.0.1");await new Promise(r=>server.once("listening",r));
+ try{const base="http://127.0.0.1:"+server.address().port;
+  assert.equal((await fetch(base+"/limited")).status,200);
+  assert.equal((await fetch(base+"/limited")).status,200);
+  const blocked=await fetch(base+"/limited"),body=await blocked.json();
+  assert.equal(blocked.status,429);assert.ok(blocked.headers.get("retry-after"));assert.equal(body.error,"rate_limit_exceeded");
+ }finally{await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));}
+});

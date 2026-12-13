@@ -21,7 +21,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Per-user GitHub repository/file/directory/branch/PR reads | ☒ Implemented and CI-tested |
 | Approval-gated branch, file commit and PR writes | ☒ Implemented and CI-tested |
 | Link multiple GitHub identities to one DevFlow user | ☒ Implemented |
-| List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |
+| List linked accounts and select primary repository identity | ☒ Implemented and CI-tested (47/47) |\n| Auth endpoint rate limits and security audit events | ☒ Implemented; CI verification pending |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | MySQL/Sequelize migration and rollback | [~] Live MySQL verification pending |
 | Flutter and Node templates | ☐ Pending |
@@ -54,7 +54,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 1. Run migrations and rollback against isolated MySQL 8; add real-database transaction/concurrency tests.
 2. Configure GitHub App repository Contents read/write and Pull requests read/write permissions; test against a dedicated repository.
 3. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-4. Add audit events, rate limits, monitoring and dependency/security review.
+4. Add distributed rate-limit storage, monitoring and dependency/security review.
 5. Build Flutter/backend templates from verified reference patterns.
 6. Complete public package validation and OpenAI submission.
 
@@ -93,7 +93,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 ## I. Known Issues and Limitations
 - Live MySQL migration/rollback, real GitHub App login/write permissions and live ChatGPT CIMD are unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
-- Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
+- Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
 - No production deployment, external security audit or public listing has occurred.
 
@@ -104,7 +104,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | MCP/OAuth baseline | Transport, GitHub OAuth and MCP OAuth 2.1 | 32/32 baseline tests | Earlier commit |
 | 2026-12-13 | GitHub repository automation | Per-user reads and approval-gated writes | 41/41 CI tests | Earlier commit |
 | 2026-12-13 | Account linking and session lifecycle | Multiple GitHub identities, hashed server sessions, logout/revoke-all | 45/45 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49141954220)) | `2851334` |
-| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |
+| 2026-12-13 | GitHub connection management | List linked accounts and select primary repository identity | 47/47 CI tests ([run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49142356729)) | `8d0b4dc` |\n| 2026-12-13 | Security hardening | Rate limits and security audit events | CI verification pending | Next commit |
 
 ## Release Checklist
 - [x] Owner standards and reference audit

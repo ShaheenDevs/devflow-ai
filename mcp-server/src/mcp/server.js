@@ -63,6 +63,6 @@ export function createMcpServer({models=null,authContext=null,githubApi=null,oau
       }
     }
   );
-  if (githubApi) registerRepositoryTools(server, { api: githubApi, authContext, oauthMetadataUrl });
+  if (githubApi) registerRepositoryTools(server, { api: githubApi, authContext, oauthMetadataUrl, models });
   return server;
 }

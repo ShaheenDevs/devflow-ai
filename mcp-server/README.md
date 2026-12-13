@@ -30,3 +30,9 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 
 ## Tests
 Run npm test. GitHub Actions on Node.js 22 is the authoritative CI result.
+
+
+### Security controls
+- In-process fixed-window rate limits protect `/mcp` (120/minute), `/auth/*` (20/15 minutes) and `/oauth/*` (30/minute). Responses include standard rate-limit and retry headers. Limits use the socket peer address, not untrusted `X-Forwarded-For`.
+- Security audit events record login/link/session actions, OAuth consent/token lifecycle and repository write outcomes. Audit metadata is allow-listed and excludes credentials, OAuth codes, session IDs and request bodies.
+- The rate-limit store is per process. Multi-instance production deployments must replace it with a shared atomic store (for example Redis) before scaling horizontally.
