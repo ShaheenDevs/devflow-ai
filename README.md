@@ -29,7 +29,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
 | npm v3 package lockfile | ☒ Committed from Node.js 22/npm 10; clean CI install verification pending |
-| Flutter Stacked and Node.js/Express/Sequelize starter templates | ☒ Added; static/source review complete, toolchain validation pending |
+| Flutter Stacked and Node.js/Express/Sequelize starter templates | ☒ Added; generation, analysis, tests, Node syntax and MySQL migration rollback passed CI |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
 
@@ -140,7 +140,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [ ] Clean npm ci CI verification
 - [ ] OAuth concurrency integration tests
 - [x] Flutter and Node.js starter template source added
-- [ ] Flutter/Dart and Node/MySQL toolchain validation of templates
+- [x] Flutter Stacked generation, analysis and tests; Node.js syntax/tests and MySQL migration/rollback validation
 - [ ] Live GitHub App read/write permission verification
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
 - [ ] Security/privacy review and public submission
