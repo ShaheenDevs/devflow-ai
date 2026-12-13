@@ -8,6 +8,7 @@ const key = randomBytes(32).toString("base64");
 function fixture({ expiresAt = null, refreshToken = null, revokedAt = null } = {}) {
   const row = {
     userId: "user-a",
+    isPrimary: true,
     encryptedAccessToken: encryptSecret("user-a-token", key),
     encryptedRefreshToken: refreshToken ? encryptSecret(refreshToken, key) : null,
     accessTokenExpiresAt: expiresAt,
@@ -19,6 +20,7 @@ function fixture({ expiresAt = null, refreshToken = null, revokedAt = null } = {
       async findOne({ where }) {
         assert.equal(where.userId, "user-a");
         assert.equal(where.revokedAt, null);
+        assert.equal(where.isPrimary, true);
         return revokedAt ? null : row;
       },
       async update(values, { where }) {
