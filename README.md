@@ -2,7 +2,7 @@
 
 DevFlow AI is a public-plugin project for developer workflows across Flutter and Node.js repositories, with per-user GitHub authorization. The authoritative development workflow is in references/MASTER_PROMPT.md.
 
-> **Current status:** Owner standards and the focused source-level reference audit are committed. This repository is still a scaffold, not a deployed or published plugin. Production MCP transport, OAuth, GitHub tools, automated tests, templates, hosting, and OpenAI submission remain pending.
+> **Current status:** Owner standards, focused reference audit, and an initial stateless MCP Streamable HTTP server are committed. The server exposes only a public read-only status tool. GitHub OAuth, repository tools, persistent authorization, automated execution of tests, production hosting, and public submission remain pending.
 
 ## A. Project Overview
 
@@ -13,12 +13,12 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 - **Backend reference:** https://github.com/ShaheenDevs/edge_market_node_js
 
 ### Technology and architecture
-- Flutter/Dart with the complete Stacked architecture: views, ViewModels, service locator, services, dependency injection, generated navigation/router, dialogs, bottom sheets, and lifecycle facilities.
-- Every screen has a local widgets/ folder; app-wide widgets use the common widgets area. Existing helper/support files must be searched and reused.
-- Backend: Node.js, JavaScript/CommonJS, Express, SQL, Sequelize, Sequelize CLI, and JWT where required.
-- SQLite/Drift only when offline requirements justify it.
+- Flutter/Dart with full Stacked architecture: views, ViewModels, service locator, services, dependency injection, generated navigation/router, dialogs, bottom sheets, and lifecycle facilities.
+- Every screen has a local widgets/ folder; app-wide widgets use the common widgets area. Search/reuse existing helper/support files.
+- Backend: Node.js, JavaScript/CommonJS, Express, SQL, Sequelize, Sequelize CLI, JWT where required.
+- Offline storage: SQLite/Drift only when requirements justify it.
 - Firebase/Supabase are not primary backend choices.
-- MCP server scaffold uses Node.js; production transport/auth are not implemented.
+- MCP: Node.js 20+, Express 5, MCP TypeScript SDK v2 packages, Zod 4, stateless Streamable HTTP transport.
 
 ## B. Features and Status
 
@@ -27,15 +27,16 @@ DevFlow AI is a public-plugin project for developer workflows across Flutter and
 | Public repository and initial package layout | [~] Scaffold committed; release validation pending |
 | Owner's complete Master Prompt and personal standards | ☒ Committed |
 | Full Stacked/widget/helper requirements | ☒ Committed |
-| Focused source-level reference audit | ☒ Committed; see references/REFERENCE_AUDIT.md |
-| Nine workflow skills | [~] Initial versions committed; validation and expansion pending |
-| Plugin and MCP manifests | [~] Added with deployment placeholders |
+| Focused source-level reference audit | ☒ Committed |
+| Nine workflow skills | [~] Initial versions committed; validation/expansion pending |
+| Stateless MCP HTTP transport baseline | [~] Implemented; runtime/protocol tests not run |
+| Public read-only status tool | [~] Implemented; integration test pending |
 | Per-user GitHub OAuth 2.1 | ☐ Pending |
-| MCP Streamable HTTP transport | ☐ Pending |
+| MCP authorization server and discovery metadata | ☐ Pending |
 | GitHub repository/file/PR tools | ☐ Pending |
 | Encrypted per-user credential storage | ☐ Pending |
 | Flutter and Node.js templates | ☐ Pending |
-| Automated unit/integration/security tests | ☐ Pending |
+| Automated unit/integration/security tests | [~] Basic HTTP tests authored; not executed |
 | Production HTTPS hosting | ☐ Pending |
 | ZIP packaging and OpenAI submission | ☐ Pending |
 
@@ -47,49 +48,54 @@ Status legend: ☒ Completed and tested; [~] Implemented but testing incomplete;
 |---|---|---|---|---|
 | Repository/package scaffold | [~] | N/A | Scaffold | Not run |
 | Owner standards | ☒ | Full Stacked/widget/helper rules | CommonJS/Express/Sequelize/security rules | Content reviewed |
-| Reference source audit | ☒ | App bootstrap, generator, routing, services, sample view/tests inspected | Server, routes, auth, middleware, model/migration inspected | Static source review |
-| Skills package | [~] | Architecture/common widgets/helpers | Backend/project/GitHub workflows | Not run |
-| MCP transport and OAuth | ☐ | N/A | Not implemented | Not run |
+| Reference source audit | ☒ | Bootstrap, generator, routing, services, sample view/tests inspected | Server, routes, auth, middleware, model/migration inspected | Static source review |
+| MCP server baseline | [~] | N/A | Stateless Streamable HTTP, public status tool | Tests authored, not run |
+| OAuth and GitHub authorization | ☐ | N/A | Not implemented | Not run |
 | GitHub tool integration | ☐ | N/A | Not implemented | Not run |
 | Release package | ☐ | N/A | N/A | Not run |
 
 ## D. Completed Work
 
 ### Milestone 1 — Owner standards
-- Added the complete owner Master Prompt and mandatory Flutter addendum.
-- Added full Stacked, per-screen widgets/, common widgets, and helper reuse rules.
-- Added backend stack and security standards.
+- Added complete Master Prompt and mandatory Flutter addendum.
+- Added full Stacked, per-screen widgets/, common widgets, helper reuse, and Node.js security standards.
 - Updated key workflow skills.
 
 ### Milestone 2 — Focused reference source audit
-- Flutter: verified Dart/Stacked versions, @StackedApp source configuration, generated locator/router/dialog/bottom-sheet artifacts, app bootstrap, service locator, StackedView/BaseViewModel flow, API/auth services, common widget locations, and representative tests.
-- Backend: verified CommonJS/Express/Sequelize stack, route mounting, controller/middleware/model/migration conventions, and configuration/test gaps.
-- Recorded security issues in the reference backend that must not be copied: user-ID based token issuance, caller-controlled resource IDs, unsafe model serialization, and raw error exposure.
+- Flutter: verified Stacked versions, @StackedApp source configuration, generated locator/router/dialog/bottom-sheet artifacts, app bootstrap, service locator, StackedView/BaseViewModel flow, API/auth services, common widget locations, and representative tests.
+- Backend: verified CommonJS/Express/Sequelize stack, route mounting, controller/middleware/model/migration conventions, configuration/test gaps, and auth weaknesses that must not be copied.
 - Full findings: references/REFERENCE_AUDIT.md.
+
+### Milestone 3 — MCP transport baseline
+- Updated from the older monolithic MCP SDK v1 package to the current split v2 server and Node transport packages.
+- Added a stateless Streamable HTTP transport endpoint at POST /mcp.
+- Added a public, read-only devflow_status tool that reveals no user or repository data.
+- Added health endpoint, request body limit, method rejection, safe error responses, and shutdown handling.
+- Added Node.js built-in HTTP tests for health, method rejection, and oversized payload handling.
+- GitHub operations intentionally remain disabled until per-user OAuth and token isolation exist.
 
 ## E. Pending Work
 
-1. Continue targeted inspection of remaining reference modules when each tool/template is implemented; this milestone is a focused audit, not exhaustive line-by-line certification.
-2. Implement production MCP Streamable HTTP transport and protocol/session handling.
-3. Implement MCP OAuth 2.1 and separate per-developer GitHub OAuth authorization with PKCE/state.
+1. Execute dependency installation and current MCP tests in a Node.js 20+ environment; fix any SDK/API incompatibilities.
+2. Implement MCP OAuth 2.1 authorization server or integrate an established identity provider; expose protected-resource and authorization-server discovery metadata, PKCE S256, issuer/audience validation, and resource binding.
+3. Implement a separate per-developer GitHub OAuth authorization-code flow with PKCE/state and consent.
 4. Add encrypted per-user token storage, revocation, least-privilege scopes, and cross-user isolation tests.
-5. Implement narrowly scoped GitHub tools with strict schemas, permissions, rate limits, and audit safety.
+5. Implement authenticated GitHub profile, repository discovery, file inspection, PR/issue, and carefully gated write tools.
 6. Populate Flutter and backend templates using verified patterns and the owner's full rules.
 7. Add automated tests, CI, dependency/security scanning, and deployment instructions.
-8. Replace placeholder HTTPS URLs with a production deployment; validate manifests and package format.
+8. Configure production HTTPS hosting; validate manifests and package format.
 9. Finalize privacy notice, security review, ZIP package, and OpenAI submission.
 
 ## F. API Documentation
 
-No production DevFlow API is available yet.
-
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | /health | None | Scaffold health endpoint; currently reports not_ready |
-| ALL | /mcp | Not configured | Placeholder; returns HTTP 503 |
+| GET | /health | None | Health/readiness summary; reports GitHub OAuth as not implemented |
+| POST | /mcp | None for the public status tool only | Stateless MCP Streamable HTTP endpoint |
+| GET/DELETE | /mcp | None | Rejected with HTTP 405; endpoint is stateless |
 | OAuth | TBD | Not implemented | MCP and GitHub authorization endpoints pending |
 
-Manifest URLs are placeholders, not live endpoints.
+No private GitHub data or repository actions are available yet. Manifest host URLs remain placeholders.
 
 ## G. Database Documentation
 
@@ -97,40 +103,46 @@ No production application database is implemented. Planned records may include u
 
 ## H. Installation and Setup
 
-### Current scaffold
-- Node.js 20+ is specified by the MCP server package.
-- Environment sample: mcp-server/.env.example. Use dummy local values only; never commit real secrets.
-- The current server intentionally fails closed and is not yet a functional MCP service.
+### MCP server
+- Requires Node.js 20+.
+- Change directory to mcp-server.
+- Run npm install.
+- Run npm test.
+- Run npm start.
+- The service defaults to HOST=0.0.0.0 and PORT=3000; local development can set HOST=127.0.0.1.
+- Health check: GET /health.
+- MCP endpoint: POST /mcp.
+- The current server only exposes public capability status. Do not connect real GitHub accounts or expect repository tools.
 
-### Templates
-Flutter and backend starter templates are pending.
+### Flutter/backend templates
+Pending.
 
-### Tests
-No automated DevFlow server test suite has been run yet. Reference audit was a static source review only; it did not execute Flutter or backend tests.
+### Test status
+HTTP test cases are authored but have not been executed because no package installation/runtime test was performed in this repository session. Do not describe them as passing.
 
 ## I. Known Issues and Limitations
 
-- MCP endpoint is a fail-closed placeholder and returns HTTP 503.
-- mcp.json contains placeholder hostnames.
 - OAuth, token isolation, GitHub tools, and persistent storage are not implemented.
+- MCP status tool is public and read-only; it does not prove production authorization readiness.
+- mcp.json contains placeholder hostnames.
 - Privacy notice is a draft.
-- Reference backend has security weaknesses documented in references/REFERENCE_AUDIT.md; these are explicitly not approved patterns.
-- Reference inspection was focused on architecture and representative modules, not exhaustive.
+- Reference backend weaknesses are documented in references/REFERENCE_AUDIT.md and are explicitly not approved patterns.
 - No package validation, production hosting, security audit, or public listing has occurred.
 
 ## J. Development History
 
 | Date | Milestone | Work | Tests | Commit |
 |---|---|---|---|---|
-| 2026-12-13 | Initial scaffold | Metadata, MCP fail-closed scaffold, docs, skills | Not run | See commit history |
+| 2026-12-13 | Initial scaffold | Metadata, docs, MCP fail-closed scaffold, skills | Not run | See commit history |
 | 2026-12-13 | Owner standards | Master Prompt, Flutter/Node standards, key skills | Content reviewed | See commit history |
-| 2026-12-13 | Focused reference audit | Stacked generator/routing/service flow; backend route/auth/model/migration review; security cautions | Static source review; runtime tests not run | See commit history |
+| 2026-12-13 | Focused reference audit | Stacked flow and backend security/configuration review | Static source review | See commit history |
+| 2026-12-13 | MCP transport baseline | Stateless Streamable HTTP, status tool, HTTP tests | Authored; not executed | See commit history |
 
 ## Release checklist
 
 - [x] Owner standards recorded
 - [x] Focused reference architecture audit recorded
-- [ ] MCP transport implemented and tested
+- [~] Stateless MCP transport and public status tool implemented; runtime tests pending
 - [ ] MCP OAuth 2.1 implemented and tested
 - [ ] GitHub per-user OAuth/PKCE implemented and tested
 - [ ] Encrypted token storage, revocation, and isolation verified
