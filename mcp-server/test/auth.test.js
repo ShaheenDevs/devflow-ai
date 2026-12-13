@@ -28,7 +28,8 @@ test("GitHub authorization URL requires state and PKCE S256", () => {
   const client = createGithubOAuthClient({ clientId: "client", clientSecret: "secret", redirectUri: "https://devflow.example.com/github/callback", fetchImpl: async () => { throw new Error("unexpected network"); } });
   const url = new URL(client.createAuthorizationUrl({ state: "one-time-state", codeChallenge: "A".repeat(43) }));
   assert.equal(url.origin, "https://github.com"); assert.equal(url.searchParams.get("state"), "one-time-state");
-  assert.equal(url.searchParams.get("code_challenge_method"), "S256"); assert.equal(url.searchParams.get("code_challenge"), "A".repeat(43));
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("scope"), "offline_access"); assert.equal(url.searchParams.get("code_challenge"), "A".repeat(43));
   assert.throws(() => client.createAuthorizationUrl({ state: "state", codeChallenge: "bad" }));
 });
 test("GitHub authorization code exchange sends PKCE verifier and returns token expiry data", async () => {

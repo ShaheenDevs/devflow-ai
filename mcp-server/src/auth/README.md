@@ -3,7 +3,7 @@
 GitHub browser sign-in is wired to the provider and persistence layers. This is GitHub identity/session authentication only; the separate DevFlow MCP OAuth 2.1 authorization server is not yet implemented.
 
 ## Browser endpoints
-- `GET /auth/github`: creates a 10-minute one-time state and PKCE S256 pair, stores a SHA-256 state hash and AES-256-GCM encrypted verifier, then redirects to GitHub.
+- `GET /auth/github`: creates a 10-minute one-time state and PKCE S256 pair, stores a SHA-256 state hash and AES-256-GCM encrypted verifier, then redirects to GitHub with the GitHub App `offline_access` scope for expiring user tokens and refresh tokens.
 - `GET /auth/github/callback`: atomically consumes state, checks callback binding and authorization result, exchanges the code with PKCE, verifies identity through GitHub's authenticated `/user` endpoint, persists the account, and issues a browser session.
 - Accounts are linked only by immutable numeric GitHub user ID. Email and caller-supplied login are never used to merge identities.
 

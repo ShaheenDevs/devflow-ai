@@ -48,7 +48,7 @@ Status legend: ☒ Completed and verified; [~] Implemented but verification inco
 | MCP baseline | ☒ | Stateless HTTP, status tool, health and error handling | 6 HTTP tests pass |
 | CI and host security | ☒ | Node 22 checks, HTTP tests, Host-header allowlist | CI passed |
 | OAuth primitives | ☒ | PKCE, AES-256-GCM, GitHub App code/refresh exchange, profile lookup | 15 tests pass |
-| Database schema and OAuth persistence | [~] | Sequelize models/migration, one-time state/code, account persistence, rotation and disconnect | CI tests pass; live DB migration pending |\n| GitHub browser OAuth | [~] | Login initiation, PKCE callback, account persistence, signed session and CSRF helper | Browser callback/replay and cookie tests in CI; live GitHub/MySQL pending |
+| Database schema and OAuth persistence | [~] | Sequelize models/migration, one-time state/code, account persistence, rotation and disconnect | 28/28 CI tests pass; live DB migration pending |\n| GitHub browser OAuth | [~] | Login initiation, PKCE callback, account persistence, signed session and CSRF helper | Callback replay, unknown-state, encrypted PKCE and session/CSRF tests pass in CI; live GitHub/MySQL pending |
 
 ## D. Completed Work
 - Recorded owner standards and focused reference source audit. Findings: references/REFERENCE_AUDIT.md.

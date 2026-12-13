@@ -45,6 +45,7 @@ export function createGithubOAuthClient({ clientId, clientSecret, redirectUri, f
       url.searchParams.set("state", state);
       url.searchParams.set("code_challenge", codeChallenge);
       url.searchParams.set("code_challenge_method", "S256");
+      url.searchParams.set("scope", "offline_access");
       return url.toString();
     },
     exchangeCode({ code, codeVerifier }) {
