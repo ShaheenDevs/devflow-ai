@@ -108,7 +108,9 @@ jobs:
       - name: Check template JavaScript syntax
         working-directory: templates/nodejs-backend
         run: |
-          find . -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+          find config controllers middleware models routes migrations test -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+          node --check app.js
+          node --check server.js
       - name: Test Node.js template
         working-directory: templates/nodejs-backend
         run: npm test
