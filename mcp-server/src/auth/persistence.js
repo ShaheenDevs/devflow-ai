@@ -110,3 +110,22 @@ export async function revokeGithubConnection({ models, sequelize, userId, now = 
   return sequelize ? sequelize.transaction(revoke) : revoke(undefined);
 }
 export function decryptGithubCredential(envelope, encryptionKey) { return decryptSecret(envelope, encryptionKey); }
+
+export async function issueMcpAccessToken({models,userId,clientId,audience,scopes=[],now=new Date(),ttlSeconds=3600}) {
+  modelsExist(models,["AccessToken"]); text(userId,"User ID"); text(clientId,"Client ID"); text(audience,"Token audience");
+  if(!Array.isArray(scopes)||scopes.some(s=>!["github:read"].includes(s)))throw new TypeError("Unsupported OAuth scope.");
+  const accessToken=createOpaqueValue(32);
+  await models.AccessToken.create({tokenHash:hash(accessToken),userId,clientId,audience,scopes:[...new Set(scopes)],expiresAt:expires(now,ttlSeconds*1000),revokedAt:null});
+  return {accessToken,expiresIn:ttlSeconds};
+}
+export async function validateMcpAccessToken({models,token,audience,now=new Date()}) {
+  modelsExist(models,["AccessToken"]); if(typeof token!=="string"||!token)return null;
+  const row=await models.AccessToken.findOne({where:{tokenHash:hash(token),audience,revokedAt:null,expiresAt:{[Op.gt]:now}}});
+  if(!row)return null;
+  return {userId:row.userId,clientId:row.clientId,audience:row.audience,scopes:row.scopes};
+}
+export async function revokeMcpAccessToken({models,token,now=new Date()}) {
+  modelsExist(models,["AccessToken"]); if(typeof token!=="string"||!token)return false;
+  const [count]=await models.AccessToken.update({revokedAt:now},{where:{tokenHash:hash(token),revokedAt:null}});
+  return count===1;
+}

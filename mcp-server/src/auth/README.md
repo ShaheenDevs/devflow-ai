@@ -22,3 +22,16 @@ Secrets: TOKEN_ENCRYPTION_KEY (base64 32-byte key) and independent SESSION_SIGNI
 Tests cover encrypted PKCE verifier persistence, state replay rejection, session integrity/expiry, cookie flags and CSRF binding. Live MySQL migration, real GitHub App credentials, production TLS/proxy and session revocation remain deployment gates.
 
 MCP OAuth discovery/authorize/token endpoints, full account-link flow for an existing DevFlow identity, consent UI and GitHub repository tools remain pending. Do not advertise the service as production-ready or MCP-authenticated.
+
+
+## MCP OAuth 2.1 authorization server
+When `PUBLIC_BASE_URL`, database settings and `SESSION_SIGNING_KEY` are configured, the server exposes:
+- `GET /.well-known/oauth-protected-resource` (RFC 9728).
+- `GET /.well-known/oauth-authorization-server` (RFC 8414).
+- `GET/POST /oauth/authorize`: CIMD client metadata validation, authenticated browser session, explicit consent and issuer-bound authorization response.
+- `POST /oauth/token`: authorization-code exchange, exact redirect/resource/client binding and PKCE S256 verification.
+- `POST /oauth/revoke`: opaque bearer token revocation.
+
+The first implementation supports ChatGPT CIMD metadata documents hosted at the documented `chatgpt.com` client metadata paths and public-client token authentication (`none`). Authorization codes and opaque access tokens are stored as SHA-256 hashes. Access tokens are audience-bound, scope-limited (`github:read` only), expire after one hour and are checked against persistent storage. No refresh token is issued; users reauthorize after expiry.
+
+The resource server middleware helper is available for protected routes. The currently registered status tool remains public and no GitHub repository tool is enabled. Configure the exact canonical HTTPS `PUBLIC_BASE_URL` before using discovery; local HTTP is accepted only for localhost development.
