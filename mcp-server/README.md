@@ -4,13 +4,13 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 
 ## Requirements and local run
 - Node.js 20+ and npm; MySQL 8+ for authenticated OAuth and GitHub access.
-- Configure the required environment variables from `.env.example` in your shell or deployment secret manager. The server and Sequelize CLI do not automatically load `.env` files. Set `ALLOWED_HOSTS` to include the public hostname and health-probe hostnames; terminate TLS at a trusted reverse proxy.
+- Configure the required environment variables from `.env.example` in your shell or deployment secret manager. The server and Sequelize CLI do not automatically load `.env` files. Production startup fails fast unless database credentials, GitHub App credentials, a canonical 32-byte base64 token encryption key, a 32-character session signing key, HTTPS public/resource origins, the exact same-origin GitHub callback URL and the public hostname in `ALLOWED_HOSTS` are valid. Validation errors list variable names only and never expose secret values. Set `ALLOWED_HOSTS` to include the public hostname and health-probe hostnames; terminate TLS at a trusted reverse proxy.
 - From this directory run `npm install`, `npm test`, `npm run db:migrate:status`, `npm run db:migrate` (against an isolated database), then `npm start`.
 - Migration scripts explicitly use `src/db/migrations`.
 - Health probes: GET `/health/live` for process liveness, GET `/health/ready` for database readiness, and GET `/health` for a dependency/capability snapshot. Readiness and snapshot return HTTP 503 when a configured database is unavailable; public-only mode without a database reports `not_configured` and remains ready.
 - MCP uses stateless Streamable HTTP at POST `/mcp`.
 
-## Current capabilities
+## Runtime configuration validation\n- `src/config/runtime.js` validates the production environment before the HTTP server starts. Incomplete or invalid production configuration is rejected rather than silently starting with partially enabled authentication.\n- Development mode remains usable for public-only status work without configuring a database or GitHub OAuth.\n- The runtime validation suite covers development mode, valid production configuration, missing database/GitHub credentials, invalid encryption/session keys, invalid HTTPS/callback origins, missing allowed hosts and invalid ports.\n- CI run [49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) passed all three repository jobs, including the seven runtime configuration tests.\n\n## Current capabilities
 - Public devflow_status and authenticated devflow_profile.
 - MCP OAuth 2.1 discovery, CIMD authorization, PKCE consent/token flow and revocation.
 - GitHub browser login and linking via POST /auth/github/link.
