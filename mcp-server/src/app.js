@@ -35,7 +35,7 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
   app.use(express.json({ limit: "1mb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 30 }));
 
-  if (oauthServerRouter) { app.use("/oauth", createRateLimiter({ windowMs: 60_000, max: 30, models, scope: "oauth" })); app.use("/oauth", oauthServerRouter); }
+  if (oauthServerRouter) { app.use("/oauth", createRateLimiter({ windowMs: 60_000, max: 30, models, scope: "oauth" })); app.use("/", oauthServerRouter); }
   if (githubAuthRouter) { app.use("/auth", createRateLimiter({ windowMs: 15 * 60_000, max: 20, models, scope: "github-auth" })); app.use("/auth", githubAuthRouter); }
 
   async function healthSnapshot() {

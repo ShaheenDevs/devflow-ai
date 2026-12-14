@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createApp } from "../src/app.js";
+import { createOAuthServerRouter } from "../src/auth/oauth-server.js";
 
 async function withServer(callback, options = {}) {
   const server = createApp(options).listen(0, "127.0.0.1");
@@ -119,4 +120,36 @@ test("liveness and readiness endpoints distinguish process and database health",
     assert.equal(body.dependencies.database, "unavailable");
     assert.equal("message" in body, false);
   }, { models: { User: { sequelize: { async authenticate() { throw new Error("secret db details"); } } } } });
+});
+
+test("application mounts OAuth discovery at standard root paths and authorization under one /oauth prefix", async () => {
+  const oauthServerRouter = createOAuthServerRouter({
+    models: {},
+    env: {
+      PUBLIC_BASE_URL: "https://devflow.example",
+      MCP_RESOURCE_URL: "https://devflow.example",
+      SESSION_SIGNING_KEY: "s".repeat(64),
+    },
+  });
+
+  await withServer(async (baseUrl) => {
+    const authorizationMetadata = await fetch(baseUrl + "/.well-known/oauth-authorization-server");
+    assert.equal(authorizationMetadata.status, 200);
+    const metadata = await authorizationMetadata.json();
+    assert.equal(metadata.issuer, "https://devflow.example");
+    assert.equal(metadata.authorization_endpoint, "https://devflow.example/oauth/authorize");
+    assert.equal(metadata.token_endpoint, "https://devflow.example/oauth/token");
+
+    const resourceMetadata = await fetch(baseUrl + "/.well-known/oauth-protected-resource");
+    assert.equal(resourceMetadata.status, 200);
+    assert.equal((await resourceMetadata.json()).resource, "https://devflow.example");
+
+    const authorize = await fetch(baseUrl + "/oauth/authorize");
+    assert.equal(authorize.status, 400);
+
+    const doubledAuthorization = await fetch(baseUrl + "/oauth/oauth/authorize");
+    assert.equal(doubledAuthorization.status, 404);
+    const prefixedMetadata = await fetch(baseUrl + "/oauth/.well-known/oauth-authorization-server");
+    assert.equal(prefixedMetadata.status, 404);
+  }, { oauthServerRouter });
 });
