@@ -38,8 +38,50 @@ export function createApp({ githubAuthRouter = null, oauthServerRouter = null, m
   if (oauthServerRouter) { app.use("/oauth", createRateLimiter({ windowMs: 60_000, max: 30, models, scope: "oauth" })); app.use("/oauth", oauthServerRouter); }
   if (githubAuthRouter) { app.use("/auth", createRateLimiter({ windowMs: 15 * 60_000, max: 20, models, scope: "github-auth" })); app.use("/auth", githubAuthRouter); }
 
-  app.get("/health", (_req, res) => {
-    res.status(200).json({ status: "degraded", service: "devflow-ai", mcpTransport: "ready", githubOAuth: githubAuthRouter ? "browser_flow_enabled" : "not_configured", mcpOAuth: oauthServerRouter ? "authorization_server_enabled" : "not_configured", repositoryTools: githubApi ? "repository_tools_available" : "not_configured" });
+  async function healthSnapshot() {
+    let database = "not_configured";
+    if (models) {
+      try {
+        await models.User.sequelize.authenticate();
+        database = "ready";
+      } catch {
+        database = "unavailable";
+      }
+    }
+    return {
+      status: database === "unavailable" ? "degraded" : "ok",
+      service: "devflow-ai",
+      mcpTransport: "ready",
+      database,
+      githubOAuth: githubAuthRouter ? "browser_flow_enabled" : "not_configured",
+      mcpOAuth: oauthServerRouter ? "authorization_server_enabled" : "not_configured",
+      repositoryTools: githubApi ? "repository_tools_available" : "not_configured",
+    };
+  }
+
+  app.get("/health/live", (_req, res) => {
+    res.status(200).json({ status: "alive", service: "devflow-ai" });
+  });
+
+  app.get("/health/ready", async (_req, res) => {
+    const health = await healthSnapshot();
+    const ready = health.database !== "unavailable";
+    res.status(ready ? 200 : 503).json({
+      status: ready ? "ready" : "not_ready",
+      service: health.service,
+      dependencies: { database: health.database },
+      capabilities: {
+        mcpTransport: health.mcpTransport,
+        githubOAuth: health.githubOAuth,
+        mcpOAuth: health.mcpOAuth,
+        repositoryTools: health.repositoryTools,
+      },
+    });
+  });
+
+  app.get("/health", async (_req, res) => {
+    const health = await healthSnapshot();
+    res.status(health.status === "ok" ? 200 : 503).json(health);
   });
 
   app.post("/mcp", createRateLimiter({ windowMs: 60_000, max: 120, models, scope: "mcp" }), async (req, res) => {

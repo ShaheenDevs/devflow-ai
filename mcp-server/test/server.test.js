@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { createApp } from "../src/app.js";
 
-async function withServer(callback) {
-  const server = createApp().listen(0, "127.0.0.1");
+async function withServer(callback, options = {}) {
+  const server = createApp(options).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const address = server.address();
   try { await callback("http://127.0.0.1:" + address.port); }
@@ -91,4 +91,32 @@ test("rate limiter returns 429 and Retry-After after the configured request coun
   const blocked=await fetch(base+"/limited"),body=await blocked.json();
   assert.equal(blocked.status,429);assert.ok(blocked.headers.get("retry-after"));assert.equal(body.error,"rate_limit_exceeded");
  }finally{await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));}
+});
+
+test("liveness and readiness endpoints distinguish process and database health", async () => {
+  await withServer(async (baseUrl) => {
+    const live = await fetch(baseUrl + "/health/live");
+    assert.equal(live.status, 200);
+    assert.deepEqual(await live.json(), { status: "alive", service: "devflow-ai" });
+
+    const ready = await fetch(baseUrl + "/health/ready");
+    assert.equal(ready.status, 200);
+    const body = await ready.json();
+    assert.equal(body.status, "ready");
+    assert.equal(body.dependencies.database, "not_configured");
+  });
+
+  await withServer(async (baseUrl) => {
+    const response = await fetch(baseUrl + "/health/ready");
+    assert.equal(response.status, 200);
+  }, { models: { User: { sequelize: { async authenticate() { return true; } } } } });
+
+  await withServer(async (baseUrl) => {
+    const response = await fetch(baseUrl + "/health/ready");
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(body.status, "not_ready");
+    assert.equal(body.dependencies.database, "unavailable");
+    assert.equal("message" in body, false);
+  }, { models: { User: { sequelize: { async authenticate() { throw new Error("secret db details"); } } } } });
 });
