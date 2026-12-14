@@ -7,7 +7,8 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 - Configure the required environment variables from `.env.example` in your shell or deployment secret manager. Sequelize CLI does not automatically load `.env`.
 - From this directory run `npm install`, `npm test`, `npm run db:migrate:status`, `npm run db:migrate` (against an isolated database), then `npm start`.
 - Migration scripts explicitly use `src/db/migrations`.
-- Check GET /health; MCP uses stateless Streamable HTTP at POST /mcp.
+- Health probes: GET `/health/live` for process liveness, GET `/health/ready` for database readiness, and GET `/health` for a dependency/capability snapshot. Readiness and snapshot return HTTP 503 when a configured database is unavailable; public-only mode without a database reports `not_configured` and remains ready.
+- MCP uses stateless Streamable HTTP at POST `/mcp`.
 
 ## Current capabilities
 - Public devflow_status and authenticated devflow_profile.
@@ -39,6 +40,7 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 Run `npm test`. GitHub Actions on Node.js 22 is the authoritative CI result.
 
 ### Security controls
-- In-process fixed-window rate limits protect `/mcp` (120/minute), `/auth/*` (20/15 minutes) and `/oauth/*` (30/minute). Responses include standard rate-limit and retry headers. Limits use the socket peer address, not untrusted `X-Forwarded-For`.
+- Fixed-window rate limits protect `/mcp` (120/minute), `/auth/*` (20/15 minutes) and `/oauth/*` (30/minute). When MySQL is configured, atomic InnoDB counters are shared across server instances; client identifiers and scopes are SHA-256 hashed, stale buckets are cleaned up, and store failures fail closed with HTTP 503. Without a database, local public-only/development mode uses bounded in-memory counters and is not suitable for horizontally scaled production.
+- Responses include standard rate-limit and retry headers. Limits use the socket peer address, not untrusted `X-Forwarded-For`.
 - Security audit events record login/link/session actions, OAuth consent/token lifecycle and repository write outcomes. Audit metadata is allow-listed and excludes credentials, OAuth codes, session IDs and request bodies.
-- The rate-limit store is per process. Multi-instance production deployments must replace it with a shared atomic store (for example Redis) before scaling horizontally.
+- Health routes are implemented and CI-tested; external metrics, alerting and deployment-specific probe configuration remain operational release tasks.
