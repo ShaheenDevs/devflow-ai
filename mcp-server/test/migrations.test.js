@@ -9,7 +9,8 @@ const migrations=[
  require("../src/db/migrations/20261213000000-create-oauth-schema.cjs"),
  require("../src/db/migrations/20261213010000-add-encrypted-pkce-verifier.cjs"),
  require("../src/db/migrations/20261213020000-add-oauth-state-return-to.cjs"),
- require("../src/db/migrations/20261213030000-add-multiple-github-connections-and-browser-sessions.cjs")
+ require("../src/db/migrations/20261213030000-add-multiple-github-connections-and-browser-sessions.cjs"),
+ require("../src/db/migrations/20261214010000-create-rate-limit-buckets.cjs")
 ];
 function queryInterface({duplicates=[]}={}){
  const calls=[];
@@ -39,10 +40,12 @@ test("OAuth schema migrations create required tables and add PKCE/session column
  const connections=qi.calls.find(c=>c[0]==="createTable"&&c[1]==="github_connections")[2];
  assert.equal(connections.user_id.unique,true);
  assert.equal(connections.github_user_id.unique,true);
- await migrations[1].up(qi,S);await migrations[2].up(qi,S);await migrations[3].up(qi,S);
+ await migrations[1].up(qi,S);await migrations[2].up(qi,S);await migrations[3].up(qi,S);await migrations[4].up(qi,S);
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="code_verifier_encrypted"));
  assert.ok(qi.calls.some(c=>c[0]==="addColumn"&&c[1]==="oauth_states"&&c[2]==="return_to"));
  assert.ok(qi.calls.some(c=>c[0]==="createTable"&&c[1]==="browser_sessions"));
+ assert.ok(qi.calls.some(c=>c[0]==="createTable"&&c[1]==="rate_limit_buckets"));
+ assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="rate_limit_buckets"&&c[2][0]==="reset_at"));
  assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));
  assert.ok(qi.calls.some(c=>c[0]==="removeIndex"&&c[2]==="github_connections_user_id_unique"));
  assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&!c[3]?.unique));
@@ -56,7 +59,8 @@ test("multiple-connection rollback refuses data loss before changing schema",asy
 });
 test("empty multiple-connection rollback restores the original unique user index",async()=>{
  const qi=queryInterface();
- await migrations[3].down(qi);
+ await migrations[4].down(qi);await migrations[3].down(qi);
+ assert.ok(qi.calls.some(c=>c[0]==="dropTable"&&c[1]==="rate_limit_buckets"));
  assert.ok(qi.calls.some(c=>c[0]==="dropTable"&&c[1]==="browser_sessions"));
  assert.ok(qi.calls.some(c=>c[0]==="addIndex"&&c[1]==="github_connections"&&c[2][0]==="user_id"&&c[3].unique===true));
  assert.ok(qi.calls.some(c=>c[0]==="removeConstraint"&&c[2]==="github_connections_ibfk_1"));
@@ -65,9 +69,9 @@ test("empty multiple-connection rollback restores the original unique user index
 });
 test("all migration down functions drop or remove their own schema additions",async()=>{
  const qi=queryInterface();
- await migrations[3].down(qi);await migrations[2].down(qi);await migrations[1].down(qi);await migrations[0].down(qi);
+ await migrations[4].down(qi);await migrations[3].down(qi);await migrations[2].down(qi);await migrations[1].down(qi);await migrations[0].down(qi);
  const dropped=qi.calls.filter(c=>c[0]==="dropTable").map(c=>c[1]);
- assert.deepEqual(dropped,["browser_sessions","security_audit_events","oauth_access_tokens","oauth_authorization_codes","oauth_states","github_connections","users"]);
+ assert.deepEqual(dropped,["rate_limit_buckets","browser_sessions","security_audit_events","oauth_access_tokens","oauth_authorization_codes","oauth_states","github_connections","users"]);
  assert.ok(qi.calls.some(c=>c[0]==="removeColumn"&&c[1]==="oauth_states"&&c[2]==="return_to"));
  assert.ok(qi.calls.some(c=>c[0]==="removeColumn"&&c[1]==="oauth_states"&&c[2]==="code_verifier_encrypted"));
 });

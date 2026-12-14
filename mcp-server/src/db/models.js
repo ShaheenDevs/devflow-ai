@@ -73,6 +73,12 @@ export function defineModels(sequelize) {
     revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" },
   }, { ...common, tableName: "browser_sessions", indexes: [{ fields: ["user_id", "expires_at"] }] });
 
+  const RateLimitBucket = sequelize.define("RateLimitBucket", {
+    bucketKey: { type: DataTypes.CHAR(64), primaryKey: true, field: "bucket_key" },
+    resetAt: { type: DataTypes.DATE, allowNull: false, field: "reset_at" },
+    hitCount: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, field: "hit_count" },
+  }, { ...common, tableName: "rate_limit_buckets" });
+
   const AuditEvent = sequelize.define("SecurityAuditEvent", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     userId: { type: DataTypes.UUID, allowNull: true, field: "user_id" },
@@ -96,5 +102,5 @@ export function defineModels(sequelize) {
   User.hasMany(AuditEvent, { foreignKey: "userId", onDelete: "SET NULL" });
   AuditEvent.belongsTo(User, { foreignKey: "userId" });
 
-  return { User, GithubConnection, BrowserSession, OAuthState, AuthorizationCode, AccessToken, AuditEvent };
+  return { User, GithubConnection, BrowserSession, OAuthState, AuthorizationCode, AccessToken, AuditEvent, RateLimitBucket };
 }

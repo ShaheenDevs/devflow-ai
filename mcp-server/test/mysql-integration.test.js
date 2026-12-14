@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { defineModels } from "../src/db/models.js";
 import { createOAuthState, consumeOAuthState, issueAuthorizationCode, consumeAuthorizationCode, rotateGithubCredentials, decryptGithubCredential } from "../src/auth/persistence.js";
 import { createOpaqueValue, createPkceChallenge, encryptSecret } from "../src/auth/crypto.js";
+import { consumeSharedRateLimit } from "../src/security/rate-limit.js";
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const env = process.env;
@@ -55,6 +56,7 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
       "oauth_access_tokens",
       "security_audit_events",
       "browser_sessions",
+      "rate_limit_buckets",
       "SequelizeMeta",
     ]) {
       assert.ok(tableNames.has(name), "expected migrated table " + name);
@@ -181,6 +183,18 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
     const rotatedConnection = await models.GithubConnection.findByPk(connectionId);
     assert.notEqual(decryptGithubCredential(rotatedConnection.encryptedRefreshToken, encryptionKey), "old-refresh-token");
 
+
+    // Shared rate limiting uses one atomic InnoDB upsert across app instances.
+    const rateKey = "a".repeat(64);
+    const rateAttempts = await Promise.all(
+      Array.from({ length: 32 }, () =>
+        consumeSharedRateLimit({ models, key: rateKey, windowMs: 60_000, now }),
+      ),
+    );
+    assert.equal(rateAttempts.length, 32);
+    const sharedBucket = await models.RateLimitBucket.findByPk(rateKey);
+    assert.equal(Number(sharedBucket.hitCount), 32, "all concurrent requests share one persistent counter");
+
     await sequelize.query(
       "INSERT INTO browser_sessions (id, session_id_hash, user_id, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
       {
@@ -211,6 +225,7 @@ test("MySQL 8 applies the complete schema, enforces constraints and rolls back c
       // The integration fixture intentionally creates multiple linked identities.
       // Remove fixture rows after the cascade assertions so the guarded rollback
       // can safely restore the historical one-connection-per-user constraint.
+      await sequelize.query("DELETE FROM rate_limit_buckets");
       await sequelize.query("DELETE FROM oauth_states");
       await sequelize.query("DELETE FROM github_connections");
       await sequelize.query("DELETE FROM users");
