@@ -24,7 +24,8 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | List linked accounts and select primary repository identity | ☒ Implemented and CI-tested |
 | Auth endpoint rate limits and security audit events | ☒ Implemented and CI-tested |
 | Shared MySQL rate-limit counters across server instances | ☒ Atomic InnoDB upsert, hashed client keys, cleanup and fail-closed outage behavior; CI run 49301601673 |
-| Liveness, readiness and health snapshot endpoints | ☒ Implemented and CI-tested; CI run 49302342789 |\n| Production runtime configuration fail-fast validation | ☒ Required DB/GitHub credentials, encryption/session keys, HTTPS origins, callback and allowed host validation; 7 tests passed in CI run 49304192830 |
+| Liveness, readiness and health snapshot endpoints | ☒ Implemented and CI-tested; CI run 49302342789 |
+| Production runtime configuration fail-fast validation | ☒ Required DB/GitHub credentials, encryption/session keys, HTTPS origins, callback and allowed host validation; 7 tests passed in CI run 49304192830 |
 | Sequelize migration up/down behavior tests | ☒ Implemented and CI-tested |
 | MySQL 8 migration, schema constraints and complete rollback | ☒ Passed CI run 49153705938 |
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
@@ -51,7 +52,8 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Reproducible npm dependency installation | ☒ | Lockfile committed; `npm ci` and audit passed in CI run 49155854070 |
 | OAuth database concurrency tests | ☒ | MySQL 8 concurrent state/code consumption and refresh-token rotation passed in CI run 49155854070 |
 | Shared distributed rate limiting | ☒ | 32 concurrent InnoDB counter increments, migration/rollback and fail-closed unit test passed in CI run 49301601673 |
-| Liveness/readiness health endpoints | ☒ | Live/readiness/DB-failure tests and all MCP, Node and Flutter jobs passed in [CI run 49302342789](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49302342789) |\n| Production startup configuration guard | ☒ | 7 runtime validation tests; all MCP, Node and Flutter jobs passed in [CI run 49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) |
+| Liveness/readiness health endpoints | ☒ | Live/readiness/DB-failure tests and all MCP, Node and Flutter jobs passed in [CI run 49302342789](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49302342789) |
+| Production startup configuration guard | ☒ | 7 runtime validation tests; all MCP, Node and Flutter jobs passed in [CI run 49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) |
 | Flutter and Node templates | ☒ | Flutter generation/analyze/test and Node test/migration/rollback passed in CI run 49155854070 |
 | Live GitHub App integration | [!] | Requires configured app permissions and test account |
 
@@ -132,7 +134,8 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-14 | Reproducible dependencies | Generated npm v3 lockfile with Node.js 22/npm 10 and merged PR #1 | Clean `npm ci` and npm audit passed in [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `2e12258` |
 | 2026-12-14 | OAuth concurrency | Raced single-use OAuth state, authorization-code consumption and refresh-token rotation against real InnoDB rows | [MySQL 8 integration passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `1d906de` |
 | 2026-12-14 | Starter templates | Added Stacked Flutter and Express/Sequelize Node.js starters | [Flutter and Node template CI passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `1e15305` |
-| 2026-12-14 | Distributed rate limiting | Added shared MySQL atomic counters, hashed keys, expiry cleanup and fail-closed behavior | [All CI jobs and 32-way MySQL counter concurrency passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49301601673) | `629ad88` |\n| 2026-12-14 | Production runtime validation | Added fail-fast checks for production database, GitHub App, encryption/session keys, HTTPS origins, callback and allowed hosts | [All MCP, Flutter and Node.js jobs passed; seven runtime tests](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) | `247de90` |
+| 2026-12-14 | Distributed rate limiting | Added shared MySQL atomic counters, hashed keys, expiry cleanup and fail-closed behavior | [All CI jobs and 32-way MySQL counter concurrency passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49301601673) | `629ad88` |
+| 2026-12-14 | Production runtime validation | Added fail-fast checks for production database, GitHub App, encryption/session keys, HTTPS origins, callback and allowed hosts | [All MCP, Flutter and Node.js jobs passed; seven runtime tests](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) | `247de90` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -146,10 +149,12 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] Reproducible npm lockfile committed
 - [x] Clean npm ci CI verification
 - [x] OAuth concurrency integration tests
-- [x] Liveness/readiness/health endpoints and CI verification\n- [x] Production startup fail-fast validation and seven configuration tests
+- [x] Liveness/readiness/health endpoints and CI verification
+- [x] Production startup fail-fast validation and seven configuration tests
 - [x] Flutter and Node.js starter templates added and CI-validated (Flutter generation/analyzer/tests; Node syntax/tests and MySQL migration/rollback)
 - [ ] Live GitHub App read/write permission verification
-- [ ] Production HTTPS deployment and ChatGPT CIMD verification\n- [ ] External operational monitoring, alerting and deployed health probes
+- [ ] Production HTTPS deployment and ChatGPT CIMD verification
+- [ ] External operational monitoring, alerting and deployed health probes
 - [ ] Security/privacy review and public submission
 
 Never represent this project as production-ready until all release gates are complete.

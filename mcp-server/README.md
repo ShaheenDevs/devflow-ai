@@ -10,7 +10,13 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 - Health probes: GET `/health/live` for process liveness, GET `/health/ready` for database readiness, and GET `/health` for a dependency/capability snapshot. Readiness and snapshot return HTTP 503 when a configured database is unavailable; public-only mode without a database reports `not_configured` and remains ready.
 - MCP uses stateless Streamable HTTP at POST `/mcp`.
 
-## Runtime configuration validation\n- `src/config/runtime.js` validates the production environment before the HTTP server starts. Incomplete or invalid production configuration is rejected rather than silently starting with partially enabled authentication.\n- Development mode remains usable for public-only status work without configuring a database or GitHub OAuth.\n- The runtime validation suite covers development mode, valid production configuration, missing database/GitHub credentials, invalid encryption/session keys, invalid HTTPS/callback origins, missing allowed hosts and invalid ports.\n- CI run [49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) passed all three repository jobs, including the seven runtime configuration tests.\n\n## Current capabilities
+## Runtime configuration validation
+- `src/config/runtime.js` validates the production environment before the HTTP server starts. Incomplete or invalid production configuration is rejected rather than silently starting with partially enabled authentication.
+- Development mode remains usable for public-only status work without configuring a database or GitHub OAuth.
+- The runtime validation suite covers development mode, valid production configuration, missing database/GitHub credentials, invalid encryption/session keys, invalid HTTPS/callback origins, missing allowed hosts and invalid ports.
+- CI run [49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) passed all three repository jobs, including the seven runtime configuration tests.
+
+## Current capabilities
 - Public devflow_status and authenticated devflow_profile.
 - MCP OAuth 2.1 discovery, CIMD authorization, PKCE consent/token flow and revocation.
 - GitHub browser login and linking via POST /auth/github/link.
