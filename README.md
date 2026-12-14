@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit and a real MySQL 8 migration/rollback integration run. MySQL migration and full rollback passed CI run [49153705938](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938). The npm v3 lockfile is committed; CI is switching to clean `npm ci` installs. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified; see [GitHub App setup and verification](references/GITHUB_APP_SETUP.md).
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit, clean lockfile-based `npm ci`, real MySQL 8 migration/rollback, and OAuth concurrency integration tests. All MCP, Flutter and Node.js jobs passed in [CI run 49155854070](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070). The npm v3 lockfile is committed and verified with `npm ci`. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified; see [GitHub App setup and verification](references/GITHUB_APP_SETUP.md).
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -28,7 +28,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Explicit Sequelize CLI migration path and status command | ☒ Implemented and CI-tested |
 | CI npm high-severity dependency audit | ☒ Passed |
 | Server-side browser session storage, logout and revoke-all | ☒ Implemented and CI-tested |
-| npm v3 package lockfile | ☒ Committed from Node.js 22/npm 10; clean CI install verification pending |
+| npm v3 package lockfile and clean `npm ci` | ☒ Committed and CI-verified on Node.js 22/npm 10 |
 | Flutter Stacked and Node.js/Express/Sequelize starter templates | ☒ Added; generation, analysis, tests, Node syntax and MySQL migration rollback passed CI |
 | Live GitHub App read/write permission test | [!] Requires configured app permissions and test account |
 | Production HTTPS hosting and public submission | ☐ Pending |
@@ -46,9 +46,9 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Migration command reliability | ☒ | CI passed on commit 8a15280 |
 | Dependency security gate | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) |
 | MySQL 8 migrations and full rollback | ☒ | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) |
-| Reproducible npm dependency installation | [~] | Lockfile merged; `npm ci` CI verification pending |
-| OAuth database concurrency tests | ☐ | Pending |
-| Flutter and Node templates | ☐ | Pending |
+| Reproducible npm dependency installation | ☒ | Lockfile committed; `npm ci` and audit passed in CI run 49155854070 |
+| OAuth database concurrency tests | ☒ | MySQL 8 concurrent state/code consumption and refresh-token rotation passed in CI run 49155854070 |
+| Flutter and Node templates | ☒ | Flutter generation/analyze/test and Node test/migration/rollback passed in CI run 49155854070 |
 | Live GitHub App integration | [!] | Requires configured app permissions and test account |
 
 ## D. Completed Work
@@ -61,16 +61,13 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 - The original GitHub identity remains primary by default. github_list_connections lists linked identities; github_set_primary_connection selects the account used by repository automation, with github:write and explicit approval.
 - Browser sessions are stored by SHA-256 session-ID hash. POST /auth/logout revokes the current session; POST /auth/logout/all revokes every browser session for that DevFlow user. OAuth consent checks server-side session validity.
 - Sequelize CLI migration scripts explicitly target mcp-server/src/db/migrations and provide a migration-status command; database credentials must be present in the process environment.
-- CI runs syntax checks, unit/mocked tests, npm audit and a MySQL 8 service integration suite. The integration suite applies all migrations, verifies schema/index/foreign-key behavior and identity/session constraints, then rolls all migrations back and confirms application tables are removed. The first live run exposed a foreign-key/index incompatibility; the migration was corrected and the full MySQL 8 suite subsequently passed.
+- CI runs clean `npm ci`, syntax checks, unit/mocked tests, npm audit and a MySQL 8 service integration suite. The integration suite applies all migrations, verifies schema/index/foreign-key behavior, concurrently races OAuth state consumption, authorization-code exchange and refresh-token rotation, checks identity/session constraints, then rolls all migrations back and confirms application tables are removed. The first live run exposed a foreign-key/index incompatibility; the migration was corrected and the full MySQL 8 suite subsequently passed.
 
 ## E. Pending Work
-1. Verify clean `npm ci` installs and npm audit using the committed lockfile.
-2. Add real-database concurrency tests for one-time OAuth state/code consumption and refresh-token rotation.
-3. Build Flutter/backend templates from verified reference patterns.
-4. Configure and live-test GitHub App repository Contents read/write and Pull requests read/write permissions against a dedicated sandbox repository (see [setup guide](references/GITHUB_APP_SETUP.md)).
-5. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-6. Add distributed rate-limit storage and operational monitoring.
-7. Complete public package validation and OpenAI submission.
+1. Configure and live-test GitHub App repository Contents read/write and Pull requests read/write permissions against a dedicated sandbox repository (see [setup guide](references/GITHUB_APP_SETUP.md)).
+2. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
+3. Add distributed rate-limit storage and operational monitoring.
+4. Complete public package validation and OpenAI submission.
 
 ## F. API and Tool Documentation
 | Endpoint/tool | Access | Purpose |
@@ -105,10 +102,10 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - Never commit production secrets or paste them into chat.
 
 ## I. Known Issues and Limitations
-- MySQL 8 migration and complete rollback passed CI, but production database operational behavior and concurrent OAuth consumption remain unverified. Real GitHub App login/write permissions and live ChatGPT CIMD are also unverified.
+- MySQL 8 migration/rollback and concurrent OAuth single-use/refresh-rotation behavior pass CI. Production database operations, real GitHub App login/write permissions and live ChatGPT CIMD remain unverified.
 - Repository automation uses the explicitly marked primary GitHub connection; the authenticated user can list and promote linked identities using dedicated MCP tools.
 - Rate limits are in-process and must move to a shared atomic store before horizontal scaling. Browser logout revokes browser sessions; it does not automatically revoke already-issued MCP OAuth access tokens. MCP tokens have their own revoke endpoint and one-hour expiry.
-- The npm v3 package-lock.json is committed. CI is being switched from npm install to npm ci; clean lockfile-based installation still requires a successful CI run.
+- The npm v3 package-lock.json is committed and clean `npm ci` installation passes CI.
 - Writes are limited to devflow/<slug> branches. Default/protected branch updates, file deletion, force-push and PR merge are not supported.
 - No production deployment, external security audit or public listing has occurred.
 
@@ -125,7 +122,9 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-13 | Migration command reliability | Explicit Sequelize migration path, status command and regression test | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149260090) | `8a15280` |
 | 2026-12-13 | Dependency security gate | npm audit and source/test syntax check | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49149684560) | `be1cba5` |
 | 2026-12-14 | MySQL 8 migration and rollback | Fixed FK/index migration ordering; added live MySQL schema, uniqueness, cascade and full rollback checks | [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49153705938) | `359f3c3` |
-| 2026-12-14 | Reproducible dependencies | Generated npm v3 lockfile with Node.js 22/npm 10 and merged PR #1 | Generation workflow passed; clean `npm ci` verification pending | `2e12258` |
+| 2026-12-14 | Reproducible dependencies | Generated npm v3 lockfile with Node.js 22/npm 10 and merged PR #1 | Clean `npm ci` and npm audit passed in [CI run](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `2e12258` |
+| 2026-12-14 | OAuth concurrency | Raced single-use OAuth state, authorization-code consumption and refresh-token rotation against real InnoDB rows | [MySQL 8 integration passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `1d906de` |
+| 2026-12-14 | Starter templates | Added Stacked Flutter and Express/Sequelize Node.js starters | [Flutter and Node template CI passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `1e15305` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -137,10 +136,9 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] MySQL 8 migration and complete rollback CI
 - [x] Secondary GitHub connection listing and primary selection
 - [x] Reproducible npm lockfile committed
-- [ ] Clean npm ci CI verification
-- [ ] OAuth concurrency integration tests
-- [x] Flutter and Node.js starter template source added
-- [x] Flutter Stacked generation, analysis and tests; Node.js syntax/tests and MySQL migration/rollback validation
+- [x] Clean npm ci CI verification
+- [x] OAuth concurrency integration tests
+- [x] Flutter and Node.js starter templates added and CI-validated (Flutter generation/analyzer/tests; Node syntax/tests and MySQL migration/rollback)
 - [ ] Live GitHub App read/write permission verification
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
 - [ ] Security/privacy review and public submission
