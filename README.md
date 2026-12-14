@@ -66,7 +66,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 ## E. Pending Work
 1. Configure and live-test GitHub App repository Contents read/write and Pull requests read/write permissions against a dedicated sandbox repository (see [setup guide](references/GITHUB_APP_SETUP.md)).
 2. Validate live ChatGPT CIMD and MCP Inspector against a deployed HTTPS issuer.
-3. Add distributed rate-limit storage and operational monitoring.
+3. Add operational monitoring, alerting and production health checks (shared MySQL rate-limit storage is CI-verified).
 4. Complete public package validation and OpenAI submission.
 
 ## F. API and Tool Documentation
