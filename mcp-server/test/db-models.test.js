@@ -7,7 +7,7 @@ test("OAuth persistence models define unique user and token boundaries", async (
   const sequelize = new Sequelize("devflow_test", "test", "test", { dialect: "mysql", logging: false });
   try {
     const models = defineModels(sequelize);
-    assert.deepEqual(Object.keys(models).sort(), ["AccessToken", "AuditEvent", "AuthorizationCode", "BrowserSession", "GithubConnection", "OAuthState", "User"].sort());
+    assert.deepEqual(Object.keys(models).sort(), ["AccessToken", "AuditEvent", "AuthorizationCode", "BrowserSession", "GithubConnection", "OAuthState", "RateLimitBucket", "User"].sort());
     assert.equal(models.User.rawAttributes.githubUserId.unique, true);
     assert.equal(models.GithubConnection.rawAttributes.userId.unique, undefined);
     assert.equal(models.GithubConnection.rawAttributes.isPrimary.defaultValue, true);
