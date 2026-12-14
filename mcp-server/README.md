@@ -4,7 +4,7 @@ DevFlow AI uses Node.js, Express 5 and the split MCP TypeScript SDK v2 packages.
 
 ## Requirements and local run
 - Node.js 20+ and npm; MySQL 8+ for authenticated OAuth and GitHub access.
-- Configure the required environment variables from `.env.example` in your shell or deployment secret manager. Sequelize CLI does not automatically load `.env`.
+- Configure the required environment variables from `.env.example` in your shell or deployment secret manager. The server and Sequelize CLI do not automatically load `.env` files. Set `ALLOWED_HOSTS` to include the public hostname and health-probe hostnames; terminate TLS at a trusted reverse proxy.
 - From this directory run `npm install`, `npm test`, `npm run db:migrate:status`, `npm run db:migrate` (against an isolated database), then `npm start`.
 - Migration scripts explicitly use `src/db/migrations`.
 - Health probes: GET `/health/live` for process liveness, GET `/health/ready` for database readiness, and GET `/health` for a dependency/capability snapshot. Readiness and snapshot return HTTP 503 when a configured database is unavailable; public-only mode without a database reports `not_configured` and remains ready.
