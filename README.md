@@ -54,6 +54,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Shared distributed rate limiting | ☒ | 32 concurrent InnoDB counter increments, migration/rollback and fail-closed unit test passed in CI run 49301601673 |
 | Liveness/readiness health endpoints | ☒ | Live/readiness/DB-failure tests and all MCP, Node and Flutter jobs passed in [CI run 49302342789](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49302342789) |
 | Production startup configuration guard | ☒ | 7 runtime validation tests; all MCP, Node and Flutter jobs passed in [CI run 49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) |
+| OAuth canonical route integration | ☒ | Root discovery metadata and canonical single-prefix authorization/token/revoke routes; regression test passed in [CI run 49362069199](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199) |
 | Flutter and Node templates | ☒ | Flutter generation/analyze/test and Node test/migration/rollback passed in CI run 49155854070 |
 | Live GitHub App integration | [!] | Requires configured app permissions and test account |
 

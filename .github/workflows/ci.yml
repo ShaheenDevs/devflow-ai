@@ -6,11 +6,25 @@ on:
     paths:
       - 'mcp-server/**'
       - 'templates/**'
+      - 'references/**'
+      - 'README.md'
+      - 'plugin.json'
+      - 'mcp.json'
+      - 'SECURITY.md'
+      - 'PRIVACY.md'
+      - '.env.example'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'mcp-server/**'
       - 'templates/**'
+      - 'references/**'
+      - 'README.md'
+      - 'plugin.json'
+      - 'mcp.json'
+      - 'SECURITY.md'
+      - 'PRIVACY.md'
+      - '.env.example'
       - '.github/workflows/ci.yml'
 
 permissions:
