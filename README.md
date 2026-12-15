@@ -2,7 +2,7 @@
 
 Public plugin project for Flutter and Node.js developer workflows. Each developer connects their own GitHub account; maintainer credentials are never shared. The permanent owner workflow is documented in references/MASTER_PROMPT.md.
 
-> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. CI includes a high-severity npm dependency audit, clean lockfile-based `npm ci`, real MySQL 8 migration/rollback, OAuth concurrency, shared distributed rate-limit tests and liveness/readiness endpoint tests. All MCP, Flutter and Node.js jobs passed in [CI run 49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830), including production runtime configuration tests. The npm v3 lockfile is committed and verified with `npm ci`. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified; see [GitHub App setup and verification](references/GITHUB_APP_SETUP.md).
+> **Current status:** GitHub browser OAuth, MCP OAuth 2.1, per-user repository reads, approval-gated GitHub writes, multi-identity linking and server-side browser-session revocation are implemented and CI-tested. The OAuth discovery and authorization routes now mount at their canonical standard paths; integration tests verify root metadata URLs, single `/oauth` endpoint paths and rejection of doubled/prefixed paths. CI includes a high-severity npm dependency audit, clean lockfile-based `npm ci`, real MySQL 8 migration/rollback, OAuth concurrency, shared distributed rate-limit tests and liveness/readiness endpoint tests. All MCP, Flutter and Node.js jobs passed in [CI run 49362069199](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199), including the OAuth routing regression test. Live GitHub App permissions, ChatGPT CIMD and production HTTPS remain unverified; see [GitHub App setup and verification](references/GITHUB_APP_SETUP.md).
 
 ## A. Project Overview
 - Flutter/Dart: full Stacked architecture, Stacked routing/services/DI, widget-first UI, screen-local widgets/, shared common widgets and reusable helpers.
@@ -136,6 +136,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-14 | Starter templates | Added Stacked Flutter and Express/Sequelize Node.js starters | [Flutter and Node template CI passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49155854070) | `1e15305` |
 | 2026-12-14 | Distributed rate limiting | Added shared MySQL atomic counters, hashed keys, expiry cleanup and fail-closed behavior | [All CI jobs and 32-way MySQL counter concurrency passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49301601673) | `629ad88` |
 | 2026-12-14 | Production runtime validation | Added fail-fast checks for production database, GitHub App, encryption/session keys, HTTPS origins, callback and allowed hosts | [All MCP, Flutter and Node.js jobs passed; seven runtime tests](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) | `247de90` |
+| 2026-12-14 | OAuth route integration fix | Mounted OAuth discovery at root standard paths and authorization/token/revoke at canonical single-prefix paths; added route regression coverage | [All MCP, Flutter and Node.js jobs passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199) | `001bff0` |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
@@ -151,6 +152,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 - [x] OAuth concurrency integration tests
 - [x] Liveness/readiness/health endpoints and CI verification
 - [x] Production startup fail-fast validation and seven configuration tests
+- [x] OAuth discovery and authorization endpoints mounted at canonical paths; integration regression test passed in CI
 - [x] Flutter and Node.js starter templates added and CI-validated (Flutter generation/analyzer/tests; Node syntax/tests and MySQL migration/rollback)
 - [ ] Live GitHub App read/write permission verification
 - [ ] Production HTTPS deployment and ChatGPT CIMD verification
