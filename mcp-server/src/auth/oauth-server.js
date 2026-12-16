@@ -10,7 +10,8 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&a
 const noStore = (res) => res.set({ "Cache-Control":"no-store", Pragma:"no-cache", "Referrer-Policy":"no-referrer" });
 function canonicalBase(value) {
   const url = new URL(value);
-  if ((url.protocol !== "https:" && url.hostname !== "localhost") || url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) throw new TypeError("PUBLIC_BASE_URL must be a canonical HTTPS origin.");
+  const localHttp = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if ((url.protocol !== "https:" && !localHttp) || url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) throw new TypeError("PUBLIC_BASE_URL must be a canonical HTTPS origin (HTTP is allowed only for loopback development).");
   return url.origin;
 }
 function isChatGptCimdUrl(value) {

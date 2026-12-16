@@ -68,3 +68,13 @@ test("OAuth rejects missing browser session, bad CSRF, wrong resource, untrusted
  const post=await fetch(base+"/oauth/authorize",{method:"POST",headers:{cookie:f.cookies,"content-type":"application/x-www-form-urlencoded"},body:form});
  assert.equal(post.status,403);
 });
+
+test("OAuth issuer origins reject non-HTTPS schemes even on localhost", () => {
+ const base={PUBLIC_BASE_URL:"https://devflow.example",MCP_RESOURCE_URL:"https://devflow.example",SESSION_SIGNING_KEY:"s".repeat(64)};
+ for (const value of ["ftp://localhost", "file://localhost", "http://example.com", "https://user:pass@devflow.example", "https://devflow.example/path"]) {
+  assert.throws(()=>createOAuthServerRouter({models:{},sequelize:{},env:{...base,PUBLIC_BASE_URL:value}}),/canonical HTTPS origin/);
+ }
+ for (const value of ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"]) {
+  assert.doesNotThrow(()=>createOAuthServerRouter({models:{},sequelize:{},env:{...base,PUBLIC_BASE_URL:value}}));
+ }
+});

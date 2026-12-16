@@ -15,7 +15,8 @@ export async function createOAuthState({ models, state, userId = null, flow = "g
   if (flow === "github_login" ? userId !== null : !userId) throw new TypeError("OAuth state user binding does not match its flow.");
   if (typeof codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) throw new TypeError("A valid PKCE S256 challenge is required.");
   const callback = new URL(text(redirectUri, "Redirect URI"));
-  if (callback.protocol !== "https:" && callback.hostname !== "localhost") throw new TypeError("Redirect URI must use HTTPS.");
+  const localHttp = callback.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname);
+  if (callback.protocol !== "https:" && !localHttp) throw new TypeError("Redirect URI must use HTTPS (HTTP is allowed only for loopback development).");
   const row = await models.OAuthState.create({ stateHash: hash(state), userId, flow, codeChallenge, codeVerifierEncrypted: codeVerifier ? encryptSecret(codeVerifier, encryptionKey) : null, redirectUri: callback.toString(), resource, returnTo, expiresAt: expires(now, 600000) });
   return { id: row.id, expiresAt: row.expiresAt };
 }

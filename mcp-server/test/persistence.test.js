@@ -151,3 +151,14 @@ test("browser sessions are stored as hashes and can be revoked individually or a
   assert.equal(await revokeAllBrowserSessions({models,userId:"u-1"}),1);
   assert.equal([...rows.values()].find(r=>r.userId==="u-2").revokedAt,null);
 });
+
+test("OAuth callback URLs allow HTTPS or HTTP loopback only", async () => {
+  const models={OAuthState:oneTimeModel()};
+  const base={models,state:createOpaqueValue(),codeChallenge:"A".repeat(43)};
+  for (const redirectUri of ["ftp://localhost/callback","file://localhost/callback","http://example.com/callback"]) {
+    await assert.rejects(createOAuthState({...base,state:createOpaqueValue(),redirectUri}),/must use HTTPS/);
+  }
+  for (const redirectUri of ["https://devflow.example/callback","http://localhost:3000/callback","http://127.0.0.1:3000/callback","http://[::1]:3000/callback"]) {
+    await assert.doesNotReject(createOAuthState({...base,state:createOpaqueValue(),redirectUri}));
+  }
+});

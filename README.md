@@ -55,6 +55,7 @@ Public plugin project for Flutter and Node.js developer workflows. Each develope
 | Liveness/readiness health endpoints | ☒ | Live/readiness/DB-failure tests and all MCP, Node and Flutter jobs passed in [CI run 49302342789](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49302342789) |
 | Production startup configuration guard | ☒ | 7 runtime validation tests; all MCP, Node and Flutter jobs passed in [CI run 49304192830](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) |
 | OAuth canonical route integration | ☒ | Root discovery metadata and canonical single-prefix authorization/token/revoke routes; regression test passed in [CI run 49362069199](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199) |
+| OAuth origin scheme validation | ☒ | Rejects non-HTTPS schemes and non-loopback HTTP while retaining localhost/IPv4/IPv6 loopback development; regression tests added |
 | Flutter and Node templates | ☒ | Flutter generation/analyze/test and Node test/migration/rollback passed in CI run 49155854070 |
 | Live GitHub App integration | [!] | Requires configured app permissions and test account |
 
@@ -138,6 +139,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-14 | Distributed rate limiting | Added shared MySQL atomic counters, hashed keys, expiry cleanup and fail-closed behavior | [All CI jobs and 32-way MySQL counter concurrency passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49301601673) | `629ad88` |
 | 2026-12-14 | Production runtime validation | Added fail-fast checks for production database, GitHub App, encryption/session keys, HTTPS origins, callback and allowed hosts | [All MCP, Flutter and Node.js jobs passed; seven runtime tests](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) | `247de90` |
 | 2026-12-14 | OAuth route integration fix | Mounted OAuth discovery at root standard paths and authorization/token/revoke at canonical single-prefix paths; added route regression coverage | [All MCP, Flutter and Node.js jobs passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199) | `001bff0` |
+| 2026-12-16 | OAuth URL scheme hardening | Restrict non-HTTPS origins and callbacks to HTTP loopback; reject FTP/file and remote HTTP URLs | Regression tests added; CI pending | Pending |
 
 ## Release Checklist
 - [x] Owner standards and reference audit
