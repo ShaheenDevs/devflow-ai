@@ -140,6 +140,7 @@ MySQL + Sequelize models/migrations are under mcp-server/src/db. Tables include 
 | 2026-12-14 | Production runtime validation | Added fail-fast checks for production database, GitHub App, encryption/session keys, HTTPS origins, callback and allowed hosts | [All MCP, Flutter and Node.js jobs passed; seven runtime tests](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49304192830) | `247de90` |
 | 2026-12-14 | OAuth route integration fix | Mounted OAuth discovery at root standard paths and authorization/token/revoke at canonical single-prefix paths; added route regression coverage | [All MCP, Flutter and Node.js jobs passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49362069199) | `001bff0` |
 | 2026-12-16 | OAuth URL scheme hardening | Restrict non-HTTPS origins and callbacks to HTTP loopback; reject FTP/file and remote HTTP URLs | [All CI jobs passed](https://github.com/ShaheenDevs/devflow-ai/actions/runs/49742698437) | `31a1c47` |
+| 2026-12-19 | GitHub callback URL hardening | Restrict callback URLs to HTTPS or explicit loopback HTTP; reject unsupported schemes, remote HTTP, credentials, query and fragments | Regression tests added; CI pending | Pending |
 
 ## Release Checklist
 - [x] OAuth CIMD metadata response bounded to 32 KiB; malformed CSRF cookie decoding handled safely and regression-tested (CI pending)

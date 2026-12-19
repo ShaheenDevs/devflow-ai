@@ -11,11 +11,18 @@ async function readJsonResponse(response, operation) {
   if (!response.ok || payload.error || (payload.message && !payload.id)) throw new Error("GitHub " + operation + " failed.");
   return payload;
 }
+function validateCallbackUrl(value) {
+  const callback = new URL(requireText(value, "GitHub App callback URL"));
+  const loopback = callback.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname);
+  if ((callback.protocol !== "https:" && !loopback) || callback.username || callback.password || callback.search || callback.hash || (callback.pathname !== "/" && callback.pathname !== "/auth/github/callback" && callback.pathname !== "/github/callback")) {
+    throw new TypeError("GitHub callback URL must be a canonical HTTPS callback URL (HTTP is allowed only for loopback development).");
+  }
+  return callback;
+}
 export function createGithubOAuthClient({ clientId, clientSecret, redirectUri, fetchImpl = globalThis.fetch }) {
   requireText(clientId, "GitHub App client ID");
   requireText(clientSecret, "GitHub App client secret");
-  const callback = new URL(requireText(redirectUri, "GitHub App callback URL"));
-  if (callback.protocol !== "https:" && callback.hostname !== "localhost") throw new TypeError("GitHub callback URL must use HTTPS.");
+  const callback = validateCallbackUrl(redirectUri);
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
   async function requestToken(parameters) {
     const response = await fetchImpl(GITHUB_TOKEN_URL, {
@@ -63,8 +70,8 @@ export function createGithubOAuthClient({ clientId, clientSecret, redirectUri, f
         headers: { accept: "application/vnd.github+json", authorization: "Bearer " + accessToken, "x-github-api-version": "2022-11-28" },
         signal: AbortSignal.timeout(10_000),
       });
-      const user = await readJsonResponse(response, "user lookup");
-      if (!Number.isSafeInteger(user.id) || typeof user.login !== "string" || user.login.length === 0) throw new Error("GitHub user response is incomplete.");
+      const user = await readJsonResponse(response, "profile lookup");
+      if (!Number.isSafeInteger(user.id) || typeof user.login !== "string" || !user.login) throw new Error("GitHub profile response is incomplete.");
       return { id: user.id, login: user.login, avatarUrl: typeof user.avatar_url === "string" ? user.avatar_url : null };
     },
   });
