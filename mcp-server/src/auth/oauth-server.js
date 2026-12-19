@@ -5,6 +5,7 @@ import { readActiveBrowserSession } from "./session.js";
 import { recordSecurityAudit } from "../security/audit.js";
 
 const SCOPES = new Set(["github:read","github:write"]);
+const MAX_CLIENT_METADATA_BYTES = 32 * 1024;
 const text = (value) => typeof value === "string" && value.length > 0 ? value : null;
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const noStore = (res) => res.set({ "Cache-Control":"no-store", Pragma:"no-cache", "Referrer-Policy":"no-referrer" });
@@ -20,11 +21,48 @@ function isChatGptCimdUrl(value) {
     return u.protocol === "https:" && u.hostname === "chatgpt.com" && !u.port && !u.username && !u.password && (u.pathname === "/oauth/client.json" || /^\/oauth\/[A-Za-z0-9_-]+\/client\.json$/.test(u.pathname)) && !u.search && !u.hash;
   } catch { return false; }
 }
+async function readBoundedJson(response) {
+  const declared = Number(response.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_CLIENT_METADATA_BYTES) throw new Error("OAuth client metadata is too large.");
+  let raw;
+  if (response.body?.getReader) {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_CLIENT_METADATA_BYTES) {
+          await reader.cancel();
+          throw new Error("OAuth client metadata is too large.");
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    raw = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
+  } else if (typeof response.text === "function") {
+    raw = await response.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_CLIENT_METADATA_BYTES) throw new Error("OAuth client metadata is too large.");
+  } else {
+    const data = await response.json();
+    raw = JSON.stringify(data);
+    if (Buffer.byteLength(raw, "utf8") > MAX_CLIENT_METADATA_BYTES) throw new Error("OAuth client metadata is too large.");
+    return data;
+  }
+  return JSON.parse(raw);
+}
 async function getClient(clientId, fetchImpl) {
   if (!isChatGptCimdUrl(clientId)) throw new Error("Unsupported OAuth client metadata URL.");
   const response = await fetchImpl(clientId, { headers:{accept:"application/json"}, redirect:"manual", signal:AbortSignal.timeout(5000) });
   if (!response.ok || response.status >= 300) throw new Error("OAuth client metadata could not be retrieved.");
-  const data = await response.json();
+  const data = await readBoundedJson(response);
   if (!data || (data.token_endpoint_auth_method && data.token_endpoint_auth_method !== "none") || !Array.isArray(data.redirect_uris) || data.redirect_uris.length < 1 || data.redirect_uris.length > 20 || data.redirect_uris.some((v) => typeof v !== "string")) throw new Error("OAuth client metadata is invalid.");
   return { name: typeof data.client_name === "string" ? data.client_name.slice(0,120) : "ChatGPT", redirects:new Set(data.redirect_uris) };
 }
@@ -62,7 +100,8 @@ export function createOAuthServerRouter({models,sequelize,env=process.env,fetchI
   const hidden={client_id:clientId,redirect_uri:redirectUri,state,code_challenge:challenge,resource,scope:scopes.join(" ")};
   const fields=Object.entries(hidden).map(([k,v])=>'<input type="hidden" name="'+escapeHtml(k)+'" value="'+escapeHtml(v)+'">').join("");
   const csrfCookie=(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith("devflow_csrf=")||v.startsWith("__Host-devflow_csrf="));
-  const csrf=csrfCookie?decodeURIComponent(csrfCookie.slice(csrfCookie.indexOf("=")+1)):"";
+  let csrf = "";
+  if (csrfCookie) { try { csrf = decodeURIComponent(csrfCookie.slice(csrfCookie.indexOf("=")+1)); } catch { csrf = ""; } }
   return res.status(200).type("html").send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorize DevFlow AI</title><main><h1>Authorize '+escapeHtml(client.name)+'</h1><p>Allow this client to access DevFlow AI on your behalf?</p><p>Requested permissions: '+escapeHtml(scopes.join(", ")||"No additional permissions")+'</p><form method="post" action="/oauth/authorize">'+fields+'<input type="hidden" name="csrf" value="'+escapeHtml(csrf)+'"><button name="decision" value="approve">Approve</button><button name="decision" value="deny">Deny</button></form></main></html>');
  });
  router.post("/oauth/authorize",async(req,res)=>{
